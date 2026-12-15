@@ -36,7 +36,7 @@ impl DeskApp {
         }
         let main = sample.join("src/main.rs");
         if !main.exists() {
-            let _ = fs::write(&main, "fn main() {\n    println!(\"Hello from Egui Desk OS!\");\n}\n");
+            let _ = fs::write(&main, "fn main() {\n    println!(\"Hello from Oxide Edge OS!\");\n}\n");
         }
         Self {
             current_dir: root.clone(),
@@ -46,7 +46,7 @@ impl DeskApp {
             editor_path: None,
             editor_text: String::new(),
             new_name: String::new(),
-            output: "Welcome to Egui Desk OS. Open a Rust file or create a project.\n".into(),
+            output: "Welcome to Oxide Edge OS. Open a Rust file or create a project.\n".into(),
             status: "Ready".into(),
             last_saved: None,
         }
@@ -189,7 +189,7 @@ impl eframe::App for DeskApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         egui::TopBottomPanel::top("top").show(ctx, |ui| {
             ui.horizontal(|ui| {
-                ui.heading("Egui Desk OS");
+                ui.heading("Oxide Edge OS");
                 ui.separator();
                 ui.label("Rust workspace");
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -276,8 +276,8 @@ fn main() -> eframe::Result<()> {
         viewport: egui::ViewportBuilder::default()
             .with_inner_size([1100.0, 720.0])
             .with_min_inner_size([720.0, 480.0])
-            .with_title("Egui Desk OS"),
+            .with_title("Oxide Edge OS"),
         ..Default::default()
     };
-    eframe::run_native("Egui Desk OS", options, Box::new(|_cc| Ok(Box::new(DeskApp::new()))))
+    eframe::run_native("Oxide Edge OS", options, Box::new(|_cc| Ok(Box::new(DeskApp::new()))))
 }
