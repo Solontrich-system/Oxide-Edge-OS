@@ -392,9 +392,22 @@ private fun AppsScreen(theme: EguiTheme, onOpen: (String) -> Unit) {
 
 @Composable
 private fun SystemScreen(theme: EguiTheme, engineVersion: String) {
-    PageHeading(theme, "EGUI DESK OS / SYSTEM INFO", "System information", "Egui Desk OS OS identity and runtime status.")
+    PageHeading(theme, "EGUI DESK OS / SYSTEM INFO", "System information", "Egui Desk OS identity and runtime status.")
     PanelCard(theme) {
-        Text("◈ EGUI DESK OS OS", color = theme.accent, fontSize = 20.sp, fontWeight = FontWeight.Black)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Image(
+                painter = painterResource(id = R.mipmap.ic_launcher),
+                contentDescription = "Egui Desk OS Rust logo",
+                modifier = Modifier.size(58.dp),
+                contentScale = ContentScale.Fit
+            )
+            Spacer(Modifier.width(13.dp))
+            Column {
+                Text("EGUI DESK OS", color = theme.accent, fontSize = 20.sp, fontWeight = FontWeight.Black)
+                Text("Built by Solontrich", color = theme.muted, fontSize = 11.sp)
+            }
+        }
+        Spacer(Modifier.height(18.dp))
         InfoLine(theme, "Operating environment", "Android")
         InfoLine(theme, "Architecture", android.os.Build.SUPPORTED_ABIS.firstOrNull() ?: "Unknown")
         InfoLine(theme, "Android release", android.os.Build.VERSION.RELEASE ?: "Unknown")
