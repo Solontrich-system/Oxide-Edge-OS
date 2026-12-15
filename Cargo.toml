@@ -1,0 +1,16 @@
+[package]
+name = "egui-desk-os"
+version = "0.2.0"
+edition = "2021"
+description = "A Rust desktop environment prototype with RustDeskFS storage and Android build groundwork."
+license = "MIT"
+
+[features]
+default = []
+android = ["eframe/android-game-activity"]
+
+[target.'cfg(not(target_os = "android"))'.dependencies]
+eframe = "0.31"
+
+[target.'cfg(target_os = "android")'.dependencies]
+eframe = { version = "0.31", default-features = false, features = ["default_fonts", "glow", "android-game-activity"] }
