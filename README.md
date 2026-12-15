@@ -1,58 +1,86 @@
 # Egui Desk OS
 
-Egui Desk OS is an early Rust desktop-environment prototype. It provides a persistent workspace filesystem, a text editor, and a Rust build/run panel.
+Egui Desk OS is a Rust-first bootable operating-environment project.
 
-## What works in this prototype
+The primary foundation now targets x86_64 UEFI PCs. The repository also keeps
+an earlier eframe desktop prototype while the bootable system grows.
 
-- Creates and browses files and folders under the `workspace/` directory.
-- Reads and writes text files.
-- Routes workspace reads, writes, listing, creation, and deletion through RustDeskFS.
-- Rejects parent traversal and symlinks which escape the workspace root.
-- Includes storage tests for basic file operations and path traversal.
-- Deletes files and empty folders.
-- Opens a starter Cargo project.
-- Runs Cargo projects with `cargo run`.
-- Compiles and runs a standalone `.rs` file with `rustc`.
-- Displays compiler diagnostics and program output.
+## Bootable Rust foundation
 
-This is an application-level desktop environment, not a bootable kernel. RustDeskFS v0.1 provides a confined storage API over a host directory. It is not yet a raw disk filesystem or a RedoxFS implementation. Run commands execute with the same permissions as Egui Desk OS.
+The `kernel/` folder contains the first bootable stage.
 
-## Requirements
+Current features:
 
-- Rust stable toolchain installed with rustup.
-- Cargo and rustc available on `PATH`.
-- A desktop environment supported by eframe/winit.
+- Home screen
+- File manager that lists the EFI boot volume
+- Application launcher
+- Basic settings screen
+- Keyboard navigation
+- UEFI boot support for x86_64 PCs
 
-Install Rust from https://rustup.rs.
+This first stage is a UEFI application, not yet an independent kernel.
+UEFI firmware still supplies display, keyboard, and FAT filesystem services.
+The next milestones replace those services with native Rust kernel components.
 
-## Run
+## Download a bootable image
 
-```sh
-cargo run
-```
+GitHub Actions builds a FAT image and EFI executable for every bootable
+source update. Open the workflow and download the latest
+`egui-desk-os-uefi` artifact:
 
-The app creates `workspace/hello-rust/` on first launch.
+https://github.com/Solontrich-system/egui-desk-os/actions/workflows/bootable.yml
 
-## Run the sample project
+## Build the UEFI application
 
-Select `workspace/hello-rust/src/main.rs`, then press **Run Rust**. The app detects the nearest `Cargo.toml` and runs the project with Cargo.
-
-## Build a release binary
+Install the Rust UEFI target:
 
 ```sh
-cargo build --release
+rustup target add x86_64-unknown-uefi
 ```
 
-The binary is located under `target/release/`.
+Build:
 
-## Android status
+```sh
+cargo build --manifest-path kernel/Cargo.toml --target x86_64-unknown-uefi --release
+```
 
-Cargo now selects eframe GameActivity for Android targets. ARM64 build notes live in `android/README.md`. This is build groundwork only. The Android entry point, Gradle packaging, permissions, and on-device tests remain unfinished. The desktop runner invokes host `cargo` or `rustc`. Android needs a separate compiler/runtime strategy.
+The EFI application appears at:
 
-## Next milestones
+`target/x86_64-unknown-uefi/release/egui-desk-os.efi`
 
-1. Add rename, copy, move, metadata, and search to RustDeskFS.
-2. Add a journaled disk-image backend with crash recovery tests.
-3. Add the Android entry point and Gradle packaging.
-4. Add Android scoped-storage integration.
-5. Add a safe Rust compiler and program runner for Android.
+Copy it to a FAT32 USB drive as:
+
+`EFI/BOOT/BOOTX64.EFI`
+
+Boot using UEFI mode. Disable Secure Boot for this unsigned development build.
+
+## Keyboard controls
+
+- 1: Home
+- 2: Files
+- 3: Launcher
+- 4: Settings
+- T: Toggle the settings indicator
+- H: Return home
+- Q: Exit to firmware
+
+## Earlier desktop prototype
+
+The repository also contains an eframe desktop prototype. It includes a
+workspace browser, text editor, RustDeskFS host-directory storage, and a
+Rust build/run panel. This prototype is separate from the bootable UEFI stage.
+
+## Planned kernel milestones
+
+1. Add graphical output through UEFI GOP.
+2. Add mouse and keyboard input services.
+3. Add persistent file creation, editing, and deletion.
+4. Add memory management and a kernel-owned heap.
+5. Add a boot handoff into a standalone Rust kernel.
+6. Add native storage drivers and a process model.
+7. Add application packages and a richer desktop shell.
+
+## Platform scope
+
+The first bootable target is x86_64 UEFI hardware and QEMU.
+Android ARM64 support remains a separate future target.
