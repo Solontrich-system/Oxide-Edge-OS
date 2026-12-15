@@ -2,7 +2,7 @@
 name = "egui-desk-os-kernel"
 version = "0.1.0"
 edition = "2021"
-description = "Bootable UEFI foundation for Egui Desk OS"
+description = "Bootable UEFI foundation for Oxide Edge OS"
 license = "MIT"
 
 [[bin]]
