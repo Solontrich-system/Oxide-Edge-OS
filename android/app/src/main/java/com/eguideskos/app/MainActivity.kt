@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.io.File
 
-private data class EguiTheme(
+private data class OxideTheme(
     val name: String,
     val bg: Color,
     val panel: Color,
@@ -37,10 +37,10 @@ private data class EguiTheme(
 )
 
 private val palettes = listOf(
-    EguiTheme("Rustio", Color(0xFF0C0F13), Color(0xFF191D22), Color(0xFF242A30), Color(0xFFDA7736), Color(0xFF9DA3A9), Color(0xFF4A2D1D), Color(0xFF5C3B27)),
-    EguiTheme("Midnight", Color(0xFF0A101C), Color(0xFF141E30), Color(0xFF1D2B40), Color(0xFF4FA6FF), Color(0xFF91A4BE), Color(0xFF1E3E5B), Color(0xFF304156)),
-    EguiTheme("Forest", Color(0xFF0C1412), Color(0xFF17241F), Color(0xFF20372D), Color(0xFF5BBE89), Color(0xFF96AEA0), Color(0xFF1F4433), Color(0xFF345B45)),
-    EguiTheme("Violet", Color(0xFF120F19), Color(0xFF201A2B), Color(0xFF2D253B), Color(0xFFAE87EB), Color(0xFFA99EBB), Color(0xFF412E57), Color(0xFF53406B))
+    OxideTheme("Rustio", Color(0xFF0C0F13), Color(0xFF191D22), Color(0xFF242A30), Color(0xFFDA7736), Color(0xFF9DA3A9), Color(0xFF4A2D1D), Color(0xFF5C3B27)),
+    OxideTheme("Midnight", Color(0xFF0A101C), Color(0xFF141E30), Color(0xFF1D2B40), Color(0xFF4FA6FF), Color(0xFF91A4BE), Color(0xFF1E3E5B), Color(0xFF304156)),
+    OxideTheme("Forest", Color(0xFF0C1412), Color(0xFF17241F), Color(0xFF20372D), Color(0xFF5BBE89), Color(0xFF96AEA0), Color(0xFF1F4433), Color(0xFF345B45)),
+    OxideTheme("Violet", Color(0xFF120F19), Color(0xFF201A2B), Color(0xFF2D253B), Color(0xFFAE87EB), Color(0xFFA99EBB), Color(0xFF412E57), Color(0xFF53406B))
 )
 
 private val sections = listOf("Home", "Files", "Shell", "Storage", "Settings", "Apps", "System", "Themes")
@@ -67,7 +67,7 @@ class MainActivity : ComponentActivity() {
                 onBackground = Color.White,
                 onSurface = Color.White
             )) {
-                EguiDeskOsApp(
+                OxideEdgeOsApp(
                     workspace = workspace,
                     engineVersion = runCatching { RustBridge.nativeVersion() }.getOrDefault("Rust engine unavailable"),
                     theme = theme,
@@ -86,24 +86,24 @@ private fun Color.toArgbInt(): Int =
     android.graphics.Color.rgb((red * 255).toInt(), (green * 255).toInt(), (blue * 255).toInt())
 
 @Composable
-private fun EguiDeskOsApp(
+private fun OxideEdgeOsApp(
     workspace: File,
     engineVersion: String,
-    theme: EguiTheme,
+    theme: OxideTheme,
     themeIndex: Int,
     onThemeChange: (Int) -> Unit
 ) {
     var section by remember { mutableStateOf("Home") }
     var files by remember { mutableStateOf(emptyList<String>()) }
     var newFile by remember { mutableStateOf("") }
-    var notice by remember { mutableStateOf("Egui Desk OS workspace ready") }
+    var notice by remember { mutableStateOf("Oxide Edge OS workspace ready") }
 
     fun refreshFiles() {
         val listing = runCatching {
             RustBridge.nativeListFiles(workspace.absolutePath)
         }.getOrElse { "ERROR\t${it.message}" }
         files = listing.lineSequence().filter { it.isNotBlank() }.toList()
-        notice = if (listing.startsWith("ERROR")) listing else "Egui Desk OS workspace refreshed"
+        notice = if (listing.startsWith("ERROR")) listing else "Oxide Edge OS workspace refreshed"
     }
 
     LaunchedEffect(section) {
@@ -116,7 +116,7 @@ private fun EguiDeskOsApp(
                 Text("◈", color = theme.accent, fontSize = 25.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.width(9.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("EGUI DESK OS OS", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
+                    Text("OXIDE EDGE OS OS", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
                     Text("BUILT BY SOLONTRICH", color = theme.muted, fontSize = 9.sp, letterSpacing = 1.4.sp)
                 }
                 Surface(color = theme.selected, shape = RoundedCornerShape(50), border = androidx.compose.foundation.BorderStroke(1.dp, theme.border)) {
@@ -127,7 +127,7 @@ private fun EguiDeskOsApp(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(7.dp).background(theme.accent, RoundedCornerShape(50)))
                 Spacer(Modifier.width(7.dp))
-                Text("EGUI DESK OS WORKSPACE", color = theme.muted, fontSize = 10.sp, letterSpacing = 1.3.sp)
+                Text("OXIDE EDGE OS WORKSPACE", color = theme.muted, fontSize = 10.sp, letterSpacing = 1.3.sp)
                 Spacer(Modifier.weight(1f))
                 Text(sections.getOrElse(sections.indexOf(section)) { "HOME" }.uppercase(), color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
             }
@@ -185,7 +185,7 @@ private fun EguiDeskOsApp(
 }
 
 @Composable
-private fun PageHeading(theme: EguiTheme, eyebrow: String, title: String, subtitle: String) {
+private fun PageHeading(theme: OxideTheme, eyebrow: String, title: String, subtitle: String) {
     Text(eyebrow, color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp)
     Spacer(Modifier.height(5.dp))
     Text(title, color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
@@ -195,7 +195,7 @@ private fun PageHeading(theme: EguiTheme, eyebrow: String, title: String, subtit
 }
 
 @Composable
-private fun PanelCard(theme: EguiTheme, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+private fun PanelCard(theme: OxideTheme, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
@@ -207,10 +207,10 @@ private fun PanelCard(theme: EguiTheme, modifier: Modifier = Modifier, content: 
 }
 
 @Composable
-private fun HomeScreen(theme: EguiTheme, workspace: File, fileCount: Int, notice: String, onOpen: (String) -> Unit) {
-    PageHeading(theme, "WORKSPACE / OVERVIEW", "Welcome to Egui Desk OS", "Your phone workspace, built around CogFS and the Rust engine.")
+private fun HomeScreen(theme: OxideTheme, workspace: File, fileCount: Int, notice: String, onOpen: (String) -> Unit) {
+    PageHeading(theme, "WORKSPACE / OVERVIEW", "Welcome to Oxide Edge OS", "Your phone workspace, built around CogFS and the Rust engine.")
     PanelCard(theme, Modifier.heightIn(min = 190.dp)) {
-        Text("EGUI DESK OS OS", color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
+        Text("OXIDE EDGE OS OS", color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
         Spacer(Modifier.height(12.dp))
         Text("A focused space for your work.", color = Color.White, fontSize = 26.sp, lineHeight = 31.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(9.dp))
@@ -245,7 +245,7 @@ private fun HomeScreen(theme: EguiTheme, workspace: File, fileCount: Int, notice
 }
 
 @Composable
-private fun StatCard(theme: EguiTheme, label: String, value: String, modifier: Modifier = Modifier) {
+private fun StatCard(theme: OxideTheme, label: String, value: String, modifier: Modifier = Modifier) {
     PanelCard(theme, modifier) {
         Text(label, color = theme.muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
         Spacer(Modifier.height(5.dp))
@@ -254,7 +254,7 @@ private fun StatCard(theme: EguiTheme, label: String, value: String, modifier: M
 }
 
 @Composable
-private fun AccessRow(theme: EguiTheme, title: String, detail: String, onClick: () -> Unit) {
+private fun AccessRow(theme: OxideTheme, title: String, detail: String, onClick: () -> Unit) {
     PanelCard(theme, Modifier.clickable(onClick = onClick)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("◈", color = theme.accent, fontSize = 18.sp)
@@ -269,7 +269,7 @@ private fun AccessRow(theme: EguiTheme, title: String, detail: String, onClick: 
 }
 
 @Composable
-private fun FilesScreen(theme: EguiTheme, files: List<String>, newFile: String, onName: (String) -> Unit, onCreate: () -> Unit, notice: String) {
+private fun FilesScreen(theme: OxideTheme, files: List<String>, newFile: String, onName: (String) -> Unit, onCreate: () -> Unit, notice: String) {
     PageHeading(theme, "COGFS / FILE MANAGER", "Your files", "Browse and create files in the app workspace.")
     Row(verticalAlignment = Alignment.CenterVertically) {
         BasicTextField(
@@ -305,7 +305,7 @@ private fun FilesScreen(theme: EguiTheme, files: List<String>, newFile: String, 
 }
 
 @Composable
-private fun PlaceholderScreen(theme: EguiTheme, eyebrow: String, title: String, detail: String, items: List<String>) {
+private fun PlaceholderScreen(theme: OxideTheme, eyebrow: String, title: String, detail: String, items: List<String>) {
     PageHeading(theme, eyebrow, title, detail)
     PanelCard(theme) {
         Text("IN DEVELOPMENT", color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.3.sp)
@@ -319,11 +319,11 @@ private fun PlaceholderScreen(theme: EguiTheme, eyebrow: String, title: String, 
         }
     }
     Spacer(Modifier.height(10.dp))
-    Text("This screen follows the Egui Desk OS workspace layout. Full service integration remains in development.", color = theme.muted, fontSize = 11.sp, lineHeight = 17.sp)
+    Text("This screen follows the Oxide Edge OS workspace layout. Full service integration remains in development.", color = theme.muted, fontSize = 11.sp, lineHeight = 17.sp)
 }
 
 @Composable
-private fun StorageScreen(theme: EguiTheme, workspace: File, fileCount: Int) {
+private fun StorageScreen(theme: OxideTheme, workspace: File, fileCount: Int) {
     PageHeading(theme, "COGFS / STORAGE", "Storage & health", "A view of the current Android app workspace.")
     StatCard(theme, "VISIBLE ENTRIES", fileCount.toString())
     Spacer(Modifier.height(10.dp))
@@ -341,8 +341,8 @@ private fun StorageScreen(theme: EguiTheme, workspace: File, fileCount: Int) {
 }
 
 @Composable
-private fun SettingsScreen(theme: EguiTheme, engineVersion: String, workspace: File) {
-    PageHeading(theme, "SYSTEM / CONFIGURATION", "Settings", "Egui Desk OS environment and engine details.")
+private fun SettingsScreen(theme: OxideTheme, engineVersion: String, workspace: File) {
+    PageHeading(theme, "SYSTEM / CONFIGURATION", "Settings", "Oxide Edge OS environment and engine details.")
     PanelCard(theme) {
         InfoLine(theme, "Rust engine", engineVersion)
         InfoLine(theme, "Platform", "Android")
@@ -355,7 +355,7 @@ private fun SettingsScreen(theme: EguiTheme, engineVersion: String, workspace: F
 }
 
 @Composable
-private fun InfoLine(theme: EguiTheme, label: String, value: String) {
+private fun InfoLine(theme: OxideTheme, label: String, value: String) {
     Column(Modifier.fillMaxWidth().padding(vertical = 7.dp)) {
         Text(label.uppercase(), color = theme.accent, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
         Spacer(Modifier.height(3.dp))
@@ -365,8 +365,8 @@ private fun InfoLine(theme: EguiTheme, label: String, value: String) {
 }
 
 @Composable
-private fun AppsScreen(theme: EguiTheme, onOpen: (String) -> Unit) {
-    PageHeading(theme, "EGUI DESK OS / APPLICATIONS", "App launcher", "Open a workspace section.")
+private fun AppsScreen(theme: OxideTheme, onOpen: (String) -> Unit) {
+    PageHeading(theme, "OXIDE EDGE OS / APPLICATIONS", "App launcher", "Open a workspace section.")
     listOf(
         Triple("Files", "Browse and create workspace files", "▤"),
         Triple("Shell", "Egui Shell command workspace", ">_"),
@@ -391,19 +391,19 @@ private fun AppsScreen(theme: EguiTheme, onOpen: (String) -> Unit) {
 }
 
 @Composable
-private fun SystemScreen(theme: EguiTheme, engineVersion: String) {
-    PageHeading(theme, "EGUI DESK OS / SYSTEM INFO", "System information", "Egui Desk OS identity and runtime status.")
+private fun SystemScreen(theme: OxideTheme, engineVersion: String) {
+    PageHeading(theme, "OXIDE EDGE OS / SYSTEM INFO", "System information", "Oxide Edge OS identity and runtime status.")
     PanelCard(theme) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Image(
                 painter = painterResource(id = R.mipmap.ic_launcher),
-                contentDescription = "Egui Desk OS Rust logo",
+                contentDescription = "Oxide Edge OS Rust logo",
                 modifier = Modifier.size(58.dp),
                 contentScale = ContentScale.Fit
             )
             Spacer(Modifier.width(13.dp))
             Column {
-                Text("EGUI DESK OS", color = theme.accent, fontSize = 20.sp, fontWeight = FontWeight.Black)
+                Text("OXIDE EDGE OS", color = theme.accent, fontSize = 20.sp, fontWeight = FontWeight.Black)
                 Text("Built by Solontrich", color = theme.muted, fontSize = 11.sp)
             }
         }
@@ -416,8 +416,8 @@ private fun SystemScreen(theme: EguiTheme, engineVersion: String) {
 }
 
 @Composable
-private fun ThemesScreen(theme: EguiTheme, selected: Int, onSelect: (Int) -> Unit) {
-    PageHeading(theme, "PERSONALIZATION / THEMES", "Theme manager", "Choose an Egui Desk OS appearance.")
+private fun ThemesScreen(theme: OxideTheme, selected: Int, onSelect: (Int) -> Unit) {
+    PageHeading(theme, "PERSONALIZATION / THEMES", "Theme manager", "Choose an Oxide Edge OS appearance.")
     Text("ACTIVE THEME: ${theme.name.uppercase()}", color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
     Spacer(Modifier.height(10.dp))
     palettes.forEachIndexed { index, palette ->
