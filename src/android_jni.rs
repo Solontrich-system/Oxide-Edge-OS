@@ -8,7 +8,7 @@ fn result_string(env: &mut JNIEnv<'_>, value: String) -> jstring {
 
 #[no_mangle]
 pub extern "system" fn Java_com_eguideskos_app_RustBridge_nativeVersion(mut env: JNIEnv<'_>, _class: JClass<'_>) -> jstring {
-    result_string(&mut env, "Egui Desk OS Rust Engine 0.3.0".into())
+    result_string(&mut env, "Oxide Edge OS Rust Engine 0.5.0".into())
 }
 
 #[no_mangle]
