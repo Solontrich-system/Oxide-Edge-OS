@@ -1,6 +1,6 @@
-# Egui Desk OS
+# Oxide Edge OS
 
-Egui Desk OS is a touch-first Android desktop environment project.
+Oxide Edge OS is a touch-first Android desktop environment project.
 It combines a Kotlin and Jetpack Compose shell with a Rust engine.
 
 ## Android app
@@ -16,7 +16,7 @@ The Android app is the primary target.
 Open the Android build workflow:
 https://github.com/Solontrich-system/egui-desk-os/actions/workflows/android.yml
 
-Download the egui-desk-os-android-arm64 artifact after a successful run.
+Download the oxide-edge-os-android-arm64 artifact after a successful run.
 
 ## Current Android features
 
@@ -44,5 +44,5 @@ Download the egui-desk-os-android-arm64 artifact after a successful run.
 
 ## Platform note
 
-Egui Desk OS runs as an Android application. It does not replace Android.
+Oxide Edge OS runs as an Android application. It does not replace Android.
 Android controls hardware access, app permissions, and process isolation.
