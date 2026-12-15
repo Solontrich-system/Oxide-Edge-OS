@@ -1,4 +1,4 @@
-name: Build Egui Desk OS Android APK
+name: Build Oxide Edge OS Android APK
 
 on:
   push:
@@ -58,7 +58,7 @@ jobs:
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: egui-desk-os-android-arm64-debug
+          name: oxide-edge-os-android-arm64-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
@@ -75,8 +75,8 @@ jobs:
             echo "::notice::Release signing secrets are missing. Add the four ANDROID_* repository secrets to enable signed releases."
             exit 0
           fi
-          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/egui-desk-os-release.jks"
-          export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/egui-desk-os-release.jks"
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/oxide-edge-os-release.jks"
+          export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/oxide-edge-os-release.jks"
           cd android
           gradle assembleRelease
           sha256sum app/build/outputs/apk/release/app-release.apk > app/build/outputs/apk/release/app-release.apk.sha256
@@ -85,7 +85,7 @@ jobs:
         if: steps.release.outputs.signed == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: egui-desk-os-android-arm64-signed
+          name: oxide-edge-os-android-arm64-signed
           path: |
             android/app/build/outputs/apk/release/app-release.apk
             android/app/build/outputs/apk/release/app-release.apk.sha256
