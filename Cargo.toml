@@ -1,16 +1,20 @@
 [package]
 name = "egui-desk-os"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2021"
-description = "A Rust desktop environment prototype with RustDeskFS storage and Android build groundwork."
+description = "A Rust desktop engine with a Kotlin and Jetpack Compose Android shell."
 license = "MIT"
+
+[lib]
+name = "egui_desk_os"
+crate-type = ["rlib", "cdylib"]
 
 [features]
 default = []
-android = ["eframe/android-game-activity"]
+android = []
 
 [target.'cfg(not(target_os = "android"))'.dependencies]
 eframe = "0.31"
 
 [target.'cfg(target_os = "android")'.dependencies]
-eframe = { version = "0.31", default-features = false, features = ["default_fonts", "glow", "android-game-activity"] }
+jni = "0.21.1"

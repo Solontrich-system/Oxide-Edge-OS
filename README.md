@@ -1,86 +1,48 @@
 # Egui Desk OS
 
-Egui Desk OS is a Rust-first bootable operating-environment project.
+Egui Desk OS is a touch-first Android desktop environment project.
+It combines a Kotlin and Jetpack Compose shell with a Rust engine.
 
-The primary foundation now targets x86_64 UEFI PCs. The repository also keeps
-an earlier eframe desktop prototype while the bootable system grows.
+## Android app
 
-## Bootable Rust foundation
+The Android app is the primary target.
 
-The `kernel/` folder contains the first bootable stage.
+- Compose provides the phone interface and touch navigation.
+- Rust provides the native engine through JNI.
+- RustDeskFS manages the app-private workspace.
+- Room dependencies prepare the persistent SQLite data layer.
+- GitHub Actions builds an installable ARM64 debug APK.
 
-Current features:
+Open the Android build workflow:
+https://github.com/Solontrich-system/egui-desk-os/actions/workflows/android.yml
 
-- Home screen
-- File manager that lists the EFI boot volume
-- Application launcher
-- Basic settings screen
-- Keyboard navigation
-- UEFI boot support for x86_64 PCs
+Download the egui-desk-os-android-arm64 artifact after a successful run.
 
-This first stage is a UEFI application, not yet an independent kernel.
-UEFI firmware still supplies display, keyboard, and FAT filesystem services.
-The next milestones replace those services with native Rust kernel components.
+## Current Android features
 
-## Download a bootable image
+- Touch-friendly Home, Files, Apps, and Settings sections.
+- Rust engine status displayed inside the Android interface.
+- Native RustDeskFS file listing and file creation.
+- App-private workspace storage.
+- ARM64 Android APK build pipeline.
 
-GitHub Actions builds a FAT image and EFI executable for every bootable
-source update. Open the workflow and download the latest
-`egui-desk-os-uefi` artifact:
+## Planned next features
 
-https://github.com/Solontrich-system/egui-desk-os/actions/workflows/bootable.yml
+1. Add Android Storage Access Framework support for shared folders.
+2. Add Room entities and DAOs for persistent settings and app metadata.
+3. Add a touch text editor and terminal interface.
+4. Add draggable desktop windows and a taskbar layout.
+5. Add a Rust GPU renderer using wgpu for advanced desktop effects.
+6. Add Vulkan-first rendering with hardware checks and OpenGL ES fallback.
 
-## Build the UEFI application
+## Project structure
 
-Install the Rust UEFI target:
+- src/ contains the Rust engine and RustDeskFS.
+- android/ contains the Kotlin and Jetpack Compose application.
+- kernel/ retains the earlier experimental PC UEFI prototype.
+- .github/workflows/android.yml builds the Android APK.
 
-```sh
-rustup target add x86_64-unknown-uefi
-```
+## Platform note
 
-Build:
-
-```sh
-cargo build --manifest-path kernel/Cargo.toml --target x86_64-unknown-uefi --release
-```
-
-The EFI application appears at:
-
-`target/x86_64-unknown-uefi/release/egui-desk-os.efi`
-
-Copy it to a FAT32 USB drive as:
-
-`EFI/BOOT/BOOTX64.EFI`
-
-Boot using UEFI mode. Disable Secure Boot for this unsigned development build.
-
-## Keyboard controls
-
-- 1: Home
-- 2: Files
-- 3: Launcher
-- 4: Settings
-- T: Toggle the settings indicator
-- H: Return home
-- Q: Exit to firmware
-
-## Earlier desktop prototype
-
-The repository also contains an eframe desktop prototype. It includes a
-workspace browser, text editor, RustDeskFS host-directory storage, and a
-Rust build/run panel. This prototype is separate from the bootable UEFI stage.
-
-## Planned kernel milestones
-
-1. Add graphical output through UEFI GOP.
-2. Add mouse and keyboard input services.
-3. Add persistent file creation, editing, and deletion.
-4. Add memory management and a kernel-owned heap.
-5. Add a boot handoff into a standalone Rust kernel.
-6. Add native storage drivers and a process model.
-7. Add application packages and a richer desktop shell.
-
-## Platform scope
-
-The first bootable target is x86_64 UEFI hardware and QEMU.
-Android ARM64 support remains a separate future target.
+Egui Desk OS runs as an Android application. It does not replace Android.
+Android controls hardware access, app permissions, and process isolation.

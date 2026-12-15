@@ -1,29 +1,34 @@
-# Android ARM64 build groundwork
+# Android app
 
-The project now selects eframe's GameActivity backend for Android targets.
-The target is `aarch64-linux-android` and the APK packaging step remains separate.
+Egui Desk OS now has a Kotlin and Jetpack Compose Android shell with a Rust
+native engine. The first Android target is ARM64.
 
-## Linux build host
+## Architecture
 
-Install Rust, the Android NDK, Android platform tools, and Java.
-Install the Rust Android target:
+- Kotlin and Jetpack Compose render the touch-first Android interface.
+- Rust exposes native engine calls through JNI.
+- RustDeskFS manages the app-private workspace.
+- GitHub Actions builds the ARM64 Rust library and debug APK.
+- Room dependencies prepare the persistent SQLite data layer.
 
-```sh
-rustup target add aarch64-linux-android
-cargo install cargo-ndk
-```
+## Build
 
-Set the NDK environment variable to your installed NDK directory:
+Open the Android APK workflow in GitHub Actions. Download the
+egui-desk-os-android-arm64 artifact after a successful run.
 
-```sh
-export ANDROID_NDK_HOME="$HOME/Android/Sdk/ndk/<installed-version>"
-export ANDROID_NDK_ROOT="$ANDROID_NDK_HOME"
-```
+The APK installs as a normal Android app. It does not replace Android.
+The current file manager uses app-private storage. Shared storage access
+through Android's Storage Access Framework is a planned next step.
 
-## Current limitation
+## Local build requirements
 
-This repository still launches through the desktop `main` entry point.
-It does not yet contain the Android `android_main` entry point or Gradle wrapper.
-Therefore, this groundwork does not produce an installable APK yet.
-Android storage permissions and the Rust program runner also need Android-specific work.
-Choose GameActivity for future touch and soft-keyboard input support.
+Install Android Studio, JDK 17, Android SDK 35, and Android NDK r27c.
+Install Rust stable with the aarch64-linux-android target and cargo-ndk.
+
+Build the Rust library:
+
+    cargo ndk -t arm64-v8a -o android/app/src/main/jniLibs build --release --lib
+
+Build the APK from the android directory:
+
+    gradle assembleDebug

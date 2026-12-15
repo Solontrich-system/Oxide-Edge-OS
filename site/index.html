@@ -3,56 +3,41 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101827">
-  <title>Egui Desk OS</title>
-  <meta name="description" content="Egui Desk OS is a bootable Rust UEFI environment prototype.">
+  <meta name="theme-color" content="#101820">
+  <title>Egui Desk OS for Android</title>
+  <meta name="description" content="A touch-first Android desktop environment powered by Rust and Jetpack Compose.">
   <style>
-    :root{color-scheme:dark;font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;background:#0b1220;color:#edf3ff}
-    *{box-sizing:border-box}body{margin:0;line-height:1.6;background:radial-gradient(ellipse at 80% 0%,#1c3760 0,transparent 42%),#0b1220}
-    main{width:min(980px,92%);margin:auto;padding:72px 0}
-    .tag{display:inline-block;border:1px solid #35527c;border-radius:999px;padding:5px 12px;color:#a9c9ff;font-size:13px}
-    h1{font-size:clamp(42px,8vw,76px);line-height:1.02;letter-spacing:-.05em;margin:22px 0}
-    .lead{font-size:clamp(18px,3vw,22px);color:#bdcce2;max-width:700px}
+    :root{color-scheme:dark;font-family:ui-sans-serif,system-ui,sans-serif;background:#101820;color:#eef7f4}
+    *{box-sizing:border-box}body{margin:0;line-height:1.55;background:radial-gradient(ellipse at 85% 0%,#24483f 0,transparent 42%),#101820}
+    main{width:min(960px,92%);margin:auto;padding:64px 0}
+    .tag{display:inline-block;border:1px solid #477968;border-radius:999px;padding:5px 12px;color:#83e0c1;font-size:12px;letter-spacing:.08em}
+    h1{font-size:clamp(42px,8vw,76px);line-height:1.02;letter-spacing:-.055em;margin:22px 0}
+    .lead{font-size:clamp(18px,3vw,22px);color:#bdcec8;max-width:720px}
     .actions{display:flex;flex-wrap:wrap;gap:12px;margin:30px 0 54px}
-    a.btn{display:inline-block;text-decoration:none;padding:12px 18px;border-radius:12px;background:#77aaff;color:#081426;font-weight:700}
-    a.secondary{background:#17263c;color:#e7efff;border:1px solid #314765}
-    section{border-top:1px solid #26364d;padding:28px 0}
-    h2{font-size:24px;margin:0 0 14px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
-    article{background:#111d2e;border:1px solid #263b58;border-radius:16px;padding:18px}
-    article h3{margin:0 0 8px;font-size:17px}article p,section p{color:#b8c7dc;margin:0}
-    code{color:#c4dcff;background:#17263c;padding:2px 6px;border-radius:6px}
-    footer{color:#8395ad;font-size:13px;padding-top:28px}
+    a.btn{display:inline-block;text-decoration:none;padding:13px 18px;border-radius:12px;background:#83e0c1;color:#10221d;font-weight:750}
+    a.secondary{background:#20352f;color:#e7f4ee;border:1px solid #41685a}
+    section{border-top:1px solid #294138;padding:28px 0}
+    h2{font-size:24px;margin:0 0 14px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+    article{background:#192a30;border:1px solid #2c4745;border-radius:16px;padding:18px}
+    article h3{margin:0 0 8px;font-size:17px}article p,section p{color:#b7c9c4;margin:0}
+    footer{color:#839b92;font-size:13px;padding-top:28px}
   </style>
 </head>
-<body>
-<main>
-  <span class="tag">Rust project · Early prototype</span>
+<body><main>
+  <span class="tag">ANDROID · RUST ENGINE · COMPOSE UI</span>
   <h1>Egui Desk OS</h1>
-  <p class="lead">A Rust-first bootable environment with a home screen, file browser, app launcher, and system settings.</p>
+  <p class="lead">A pocket desktop environment for Android phones. Compose handles touch and screens. Rust powers the native engine and workspace.</p>
   <div class="actions">
-    <a class="btn" href="https://github.com/Solontrich-system/egui-desk-os">View source on GitHub</a>
-    <a class="btn secondary" href="https://github.com/Solontrich-system/egui-desk-os/actions/workflows/bootable.yml">Build and download</a>
+    <a class="btn" href="https://github.com/Solontrich-system/egui-desk-os">View source</a>
+    <a class="btn secondary" href="https://github.com/Solontrich-system/egui-desk-os/actions/workflows/android.yml">Build Android APK</a>
   </div>
-  <section>
-    <h2>Bootable first version</h2>
-    <div class="grid">
-      <article><h3>Workspace browser</h3><p>Browse folders and files inside the selected workspace.</p></article>
-      <article><h3>File editor</h3><p>Open, edit, and save text files. Create and remove files and folders.</p></article>
-      <article><h3>Rust execution</h3><p>Run Cargo projects and compile standalone Rust source files.</p></article>
-      <article><h3>RustDeskFS</h3><p>Use a confined host-directory storage layer with path checks.</p></article>
-    </div>
-  </section>
-  <section>
-    <h2>Project status</h2>
-    <p>The Linux Rust check passes in GitHub Actions. Android packaging remains unfinished.</p>
-    <p style="margin-top:12px">This page is the project website, not a browser-running desktop session. The current app is a native Rust prototype, not a bootable operating system.</p>
-  </section>
-  <section>
-    <h2>Build and contribute</h2>
-    <p>Read the README for setup instructions, project structure, and current limitations.</p>
-    <p style="margin-top:12px"><a href="https://github.com/Solontrich-system/egui-desk-os/blob/main/README.md">Open the project README</a></p>
-  </section>
-  <footer> Egui Desk OS · Source code and development history live on GitHub.</footer>
-</main>
-</body>
-</html>
+  <section><h2>Android foundation</h2><div class="grid">
+    <article><h3>Touch-first shell</h3><p>Compose navigation with Home, Files, Apps, and Settings.</p></article>
+    <article><h3>Rust engine</h3><p>Native Rust functions connect through JNI.</p></article>
+    <article><h3>RustDeskFS</h3><p>Browse and create files in the private app workspace.</p></article>
+    <article><h3>Android builds</h3><p>GitHub Actions builds an ARM64 debug APK.</p></article>
+  </div></section>
+  <section><h2>Project status</h2><p>The Android shell and Rust JNI bridge are in the repository. The first APK build runs through GitHub Actions. Shared storage, Room data models, editor, terminal, and advanced GPU rendering remain planned.</p></section>
+  <section><h2>Platform scope</h2><p>Egui Desk OS runs as an Android app. It does not replace the Android operating system.</p></section>
+  <footer>Egui Desk OS · Android-first development</footer>
+</main></body></html>
