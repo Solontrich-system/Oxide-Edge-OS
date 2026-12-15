@@ -2,6 +2,7 @@
 #![no_std]
 
 use uefi::prelude::*;
+use uefi::proto::console::text::Key;
 use uefi::{boot, fs::FileSystem, system};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
