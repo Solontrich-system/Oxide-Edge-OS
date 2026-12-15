@@ -3,6 +3,7 @@ package com.eguideskos.app
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -16,13 +17,15 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.io.File
 
-private data class CogTheme(
+private data class EguiTheme(
     val name: String,
     val bg: Color,
     val panel: Color,
@@ -34,10 +37,10 @@ private data class CogTheme(
 )
 
 private val palettes = listOf(
-    CogTheme("Rustio", Color(0xFF0C0F13), Color(0xFF191D22), Color(0xFF242A30), Color(0xFFDA7736), Color(0xFF9DA3A9), Color(0xFF4A2D1D), Color(0xFF5C3B27)),
-    CogTheme("Midnight", Color(0xFF0A101C), Color(0xFF141E30), Color(0xFF1D2B40), Color(0xFF4FA6FF), Color(0xFF91A4BE), Color(0xFF1E3E5B), Color(0xFF304156)),
-    CogTheme("Forest", Color(0xFF0C1412), Color(0xFF17241F), Color(0xFF20372D), Color(0xFF5BBE89), Color(0xFF96AEA0), Color(0xFF1F4433), Color(0xFF345B45)),
-    CogTheme("Violet", Color(0xFF120F19), Color(0xFF201A2B), Color(0xFF2D253B), Color(0xFFAE87EB), Color(0xFFA99EBB), Color(0xFF412E57), Color(0xFF53406B))
+    EguiTheme("Rustio", Color(0xFF0C0F13), Color(0xFF191D22), Color(0xFF242A30), Color(0xFFDA7736), Color(0xFF9DA3A9), Color(0xFF4A2D1D), Color(0xFF5C3B27)),
+    EguiTheme("Midnight", Color(0xFF0A101C), Color(0xFF141E30), Color(0xFF1D2B40), Color(0xFF4FA6FF), Color(0xFF91A4BE), Color(0xFF1E3E5B), Color(0xFF304156)),
+    EguiTheme("Forest", Color(0xFF0C1412), Color(0xFF17241F), Color(0xFF20372D), Color(0xFF5BBE89), Color(0xFF96AEA0), Color(0xFF1F4433), Color(0xFF345B45)),
+    EguiTheme("Violet", Color(0xFF120F19), Color(0xFF201A2B), Color(0xFF2D253B), Color(0xFFAE87EB), Color(0xFFA99EBB), Color(0xFF412E57), Color(0xFF53406B))
 )
 
 private val sections = listOf("Home", "Files", "Shell", "Storage", "Settings", "Apps", "System", "Themes")
@@ -47,9 +50,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val workspace = File(filesDir, "workspace").apply { mkdirs() }
-        val prefs = getSharedPreferences("cogdesk", MODE_PRIVATE)
+        val prefs = getSharedPreferences("egui_desk_os", MODE_PRIVATE)
+        val legacyPrefs = getSharedPreferences("cogdesk", MODE_PRIVATE)
         setContent {
-            var themeIndex by remember { mutableIntStateOf(prefs.getInt("theme", 0).coerceIn(0, palettes.lastIndex)) }
+            var themeIndex by remember { mutableIntStateOf(prefs.getInt("theme", legacyPrefs.getInt("theme", 0)).coerceIn(0, palettes.lastIndex)) }
             val theme = palettes[themeIndex]
             SideEffect {
                 window.statusBarColor = theme.bg.toArgbInt()
@@ -63,7 +67,7 @@ class MainActivity : ComponentActivity() {
                 onBackground = Color.White,
                 onSurface = Color.White
             )) {
-                CogdeskApp(
+                EguiDeskOsApp(
                     workspace = workspace,
                     engineVersion = runCatching { RustBridge.nativeVersion() }.getOrDefault("Rust engine unavailable"),
                     theme = theme,
@@ -82,24 +86,24 @@ private fun Color.toArgbInt(): Int =
     android.graphics.Color.rgb((red * 255).toInt(), (green * 255).toInt(), (blue * 255).toInt())
 
 @Composable
-private fun CogdeskApp(
+private fun EguiDeskOsApp(
     workspace: File,
     engineVersion: String,
-    theme: CogTheme,
+    theme: EguiTheme,
     themeIndex: Int,
     onThemeChange: (Int) -> Unit
 ) {
     var section by remember { mutableStateOf("Home") }
     var files by remember { mutableStateOf(emptyList<String>()) }
     var newFile by remember { mutableStateOf("") }
-    var notice by remember { mutableStateOf("CogFS workspace ready") }
+    var notice by remember { mutableStateOf("Egui Desk OS workspace ready") }
 
     fun refreshFiles() {
         val listing = runCatching {
             RustBridge.nativeListFiles(workspace.absolutePath)
         }.getOrElse { "ERROR\t${it.message}" }
         files = listing.lineSequence().filter { it.isNotBlank() }.toList()
-        notice = if (listing.startsWith("ERROR")) listing else "CogFS workspace refreshed"
+        notice = if (listing.startsWith("ERROR")) listing else "Egui Desk OS workspace refreshed"
     }
 
     LaunchedEffect(section) {
@@ -112,7 +116,7 @@ private fun CogdeskApp(
                 Text("◈", color = theme.accent, fontSize = 25.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.width(9.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("COGDESK OS", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
+                    Text("EGUI DESK OS OS", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
                     Text("BUILT BY SOLONTRICH", color = theme.muted, fontSize = 9.sp, letterSpacing = 1.4.sp)
                 }
                 Surface(color = theme.selected, shape = RoundedCornerShape(50), border = androidx.compose.foundation.BorderStroke(1.dp, theme.border)) {
@@ -123,7 +127,7 @@ private fun CogdeskApp(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(7.dp).background(theme.accent, RoundedCornerShape(50)))
                 Spacer(Modifier.width(7.dp))
-                Text("COGDESK WORKSPACE", color = theme.muted, fontSize = 10.sp, letterSpacing = 1.3.sp)
+                Text("EGUI DESK OS WORKSPACE", color = theme.muted, fontSize = 10.sp, letterSpacing = 1.3.sp)
                 Spacer(Modifier.weight(1f))
                 Text(sections.getOrElse(sections.indexOf(section)) { "HOME" }.uppercase(), color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
             }
@@ -160,7 +164,7 @@ private fun CogdeskApp(
                         refreshFiles()
                     } else notice = "File creation failed. Check the file name."
                 }, notice)
-                "Shell" -> PlaceholderScreen(theme, "COGSHELL", "Internal command workspace", "The Android command interface is not connected yet.", listOf("CogFS command bridge", "Command history", "Directory navigation"))
+                "Shell" -> PlaceholderScreen(theme, "EGUI SHELL", "Internal command workspace", "The Android command interface is not connected yet.", listOf("CogFS command bridge", "Command history", "Directory navigation"))
                 "Storage" -> StorageScreen(theme, workspace, files.size)
                 "Settings" -> SettingsScreen(theme, engineVersion, workspace)
                 "Apps" -> AppsScreen(theme) { target -> if (target == "Files") { section = target; refreshFiles() } else section = target }
@@ -181,7 +185,7 @@ private fun CogdeskApp(
 }
 
 @Composable
-private fun PageHeading(theme: CogTheme, eyebrow: String, title: String, subtitle: String) {
+private fun PageHeading(theme: EguiTheme, eyebrow: String, title: String, subtitle: String) {
     Text(eyebrow, color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp)
     Spacer(Modifier.height(5.dp))
     Text(title, color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
@@ -191,7 +195,7 @@ private fun PageHeading(theme: CogTheme, eyebrow: String, title: String, subtitl
 }
 
 @Composable
-private fun PanelCard(theme: CogTheme, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+private fun PanelCard(theme: EguiTheme, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
@@ -203,10 +207,10 @@ private fun PanelCard(theme: CogTheme, modifier: Modifier = Modifier, content: @
 }
 
 @Composable
-private fun HomeScreen(theme: CogTheme, workspace: File, fileCount: Int, notice: String, onOpen: (String) -> Unit) {
-    PageHeading(theme, "WORKSPACE / OVERVIEW", "Welcome to Cogdesk", "Your phone workspace, built around CogFS and the Rust engine.")
+private fun HomeScreen(theme: EguiTheme, workspace: File, fileCount: Int, notice: String, onOpen: (String) -> Unit) {
+    PageHeading(theme, "WORKSPACE / OVERVIEW", "Welcome to Egui Desk OS", "Your phone workspace, built around CogFS and the Rust engine.")
     PanelCard(theme, Modifier.heightIn(min = 190.dp)) {
-        Text("COGDESK OS", color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
+        Text("EGUI DESK OS OS", color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
         Spacer(Modifier.height(12.dp))
         Text("A focused space for your work.", color = Color.White, fontSize = 26.sp, lineHeight = 31.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(9.dp))
@@ -241,7 +245,7 @@ private fun HomeScreen(theme: CogTheme, workspace: File, fileCount: Int, notice:
 }
 
 @Composable
-private fun StatCard(theme: CogTheme, label: String, value: String, modifier: Modifier = Modifier) {
+private fun StatCard(theme: EguiTheme, label: String, value: String, modifier: Modifier = Modifier) {
     PanelCard(theme, modifier) {
         Text(label, color = theme.muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
         Spacer(Modifier.height(5.dp))
@@ -250,7 +254,7 @@ private fun StatCard(theme: CogTheme, label: String, value: String, modifier: Mo
 }
 
 @Composable
-private fun AccessRow(theme: CogTheme, title: String, detail: String, onClick: () -> Unit) {
+private fun AccessRow(theme: EguiTheme, title: String, detail: String, onClick: () -> Unit) {
     PanelCard(theme, Modifier.clickable(onClick = onClick)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("◈", color = theme.accent, fontSize = 18.sp)
@@ -265,7 +269,7 @@ private fun AccessRow(theme: CogTheme, title: String, detail: String, onClick: (
 }
 
 @Composable
-private fun FilesScreen(theme: CogTheme, files: List<String>, newFile: String, onName: (String) -> Unit, onCreate: () -> Unit, notice: String) {
+private fun FilesScreen(theme: EguiTheme, files: List<String>, newFile: String, onName: (String) -> Unit, onCreate: () -> Unit, notice: String) {
     PageHeading(theme, "COGFS / FILE MANAGER", "Your files", "Browse and create files in the app workspace.")
     Row(verticalAlignment = Alignment.CenterVertically) {
         BasicTextField(
@@ -301,7 +305,7 @@ private fun FilesScreen(theme: CogTheme, files: List<String>, newFile: String, o
 }
 
 @Composable
-private fun PlaceholderScreen(theme: CogTheme, eyebrow: String, title: String, detail: String, items: List<String>) {
+private fun PlaceholderScreen(theme: EguiTheme, eyebrow: String, title: String, detail: String, items: List<String>) {
     PageHeading(theme, eyebrow, title, detail)
     PanelCard(theme) {
         Text("IN DEVELOPMENT", color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.3.sp)
@@ -315,11 +319,11 @@ private fun PlaceholderScreen(theme: CogTheme, eyebrow: String, title: String, d
         }
     }
     Spacer(Modifier.height(10.dp))
-    Text("This screen follows the original Cogdesk layout. Its full service integration remains pending.", color = theme.muted, fontSize = 11.sp, lineHeight = 17.sp)
+    Text("This screen follows the Egui Desk OS workspace layout. Full service integration remains in development.", color = theme.muted, fontSize = 11.sp, lineHeight = 17.sp)
 }
 
 @Composable
-private fun StorageScreen(theme: CogTheme, workspace: File, fileCount: Int) {
+private fun StorageScreen(theme: EguiTheme, workspace: File, fileCount: Int) {
     PageHeading(theme, "COGFS / STORAGE", "Storage & health", "A view of the current Android app workspace.")
     StatCard(theme, "VISIBLE ENTRIES", fileCount.toString())
     Spacer(Modifier.height(10.dp))
@@ -337,8 +341,8 @@ private fun StorageScreen(theme: CogTheme, workspace: File, fileCount: Int) {
 }
 
 @Composable
-private fun SettingsScreen(theme: CogTheme, engineVersion: String, workspace: File) {
-    PageHeading(theme, "SYSTEM / CONFIGURATION", "Settings", "Cogdesk environment and engine details.")
+private fun SettingsScreen(theme: EguiTheme, engineVersion: String, workspace: File) {
+    PageHeading(theme, "SYSTEM / CONFIGURATION", "Settings", "Egui Desk OS environment and engine details.")
     PanelCard(theme) {
         InfoLine(theme, "Rust engine", engineVersion)
         InfoLine(theme, "Platform", "Android")
@@ -351,7 +355,7 @@ private fun SettingsScreen(theme: CogTheme, engineVersion: String, workspace: Fi
 }
 
 @Composable
-private fun InfoLine(theme: CogTheme, label: String, value: String) {
+private fun InfoLine(theme: EguiTheme, label: String, value: String) {
     Column(Modifier.fillMaxWidth().padding(vertical = 7.dp)) {
         Text(label.uppercase(), color = theme.accent, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
         Spacer(Modifier.height(3.dp))
@@ -361,11 +365,11 @@ private fun InfoLine(theme: CogTheme, label: String, value: String) {
 }
 
 @Composable
-private fun AppsScreen(theme: CogTheme, onOpen: (String) -> Unit) {
-    PageHeading(theme, "COGDESK / APPLICATIONS", "App launcher", "Open a workspace section.")
+private fun AppsScreen(theme: EguiTheme, onOpen: (String) -> Unit) {
+    PageHeading(theme, "EGUI DESK OS / APPLICATIONS", "App launcher", "Open a workspace section.")
     listOf(
         Triple("Files", "Browse and create workspace files", "▤"),
-        Triple("Shell", "CogShell command workspace", ">_"),
+        Triple("Shell", "Egui Shell command workspace", ">_"),
         Triple("Storage", "Storage and integrity overview", "▦"),
         Triple("Settings", "System configuration", "⚙"),
         Triple("System", "Operating system information", "ⓘ"),
@@ -387,13 +391,10 @@ private fun AppsScreen(theme: CogTheme, onOpen: (String) -> Unit) {
 }
 
 @Composable
-private fun SystemScreen(theme: CogTheme, engineVersion: String) {
-    PageHeading(theme, "COGDESK / SYSTEM INFO", "System information", "Cogdesk OS identity and runtime status.")
+private fun SystemScreen(theme: EguiTheme, engineVersion: String) {
+    PageHeading(theme, "EGUI DESK OS / SYSTEM INFO", "System information", "Egui Desk OS OS identity and runtime status.")
     PanelCard(theme) {
-        Text("◈ COGDESK OS", color = theme.accent, fontSize = 20.sp, fontWeight = FontWeight.Black)
-        Spacer(Modifier.height(5.dp))
-        Text("Built by Solontrich", color = theme.muted, fontSize = 11.sp)
-        Spacer(Modifier.height(18.dp))
+        Text("◈ EGUI DESK OS OS", color = theme.accent, fontSize = 20.sp, fontWeight = FontWeight.Black)
         InfoLine(theme, "Operating environment", "Android")
         InfoLine(theme, "Architecture", android.os.Build.SUPPORTED_ABIS.firstOrNull() ?: "Unknown")
         InfoLine(theme, "Android release", android.os.Build.VERSION.RELEASE ?: "Unknown")
@@ -402,8 +403,8 @@ private fun SystemScreen(theme: CogTheme, engineVersion: String) {
 }
 
 @Composable
-private fun ThemesScreen(theme: CogTheme, selected: Int, onSelect: (Int) -> Unit) {
-    PageHeading(theme, "PERSONALIZATION / THEMES", "Theme manager", "Choose a built-in Cogdesk appearance.")
+private fun ThemesScreen(theme: EguiTheme, selected: Int, onSelect: (Int) -> Unit) {
+    PageHeading(theme, "PERSONALIZATION / THEMES", "Theme manager", "Choose an Egui Desk OS appearance.")
     Text("ACTIVE THEME: ${theme.name.uppercase()}", color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
     Spacer(Modifier.height(10.dp))
     palettes.forEachIndexed { index, palette ->
