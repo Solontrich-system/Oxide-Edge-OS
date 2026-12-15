@@ -103,7 +103,7 @@ fn draw_ui(canvas: &mut Canvas, screen: Screen, accent: bool) {
 
     canvas.clear(bg);
     canvas.rect(0, 0, w, 58 * s, rgb(18, 25, 39));
-    canvas.text(20 * s, 16 * s, "EGUI DESK OS", 2 * s, white);
+    canvas.text(20 * s, 16 * s, "OXIDE EDGE OS", 2 * s, white);
     canvas.text(w.saturating_sub(190 * s), 20 * s, "UEFI EDITION", s, muted);
 
     canvas.rect(0, 58 * s, 150 * s, h.saturating_sub(58 * s), rgb(17, 23, 36));
