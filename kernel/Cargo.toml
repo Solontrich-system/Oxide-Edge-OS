@@ -1,0 +1,13 @@
+[package]
+name = "egui-desk-os-kernel"
+version = "0.1.0"
+edition = "2021"
+description = "Bootable UEFI foundation for Egui Desk OS"
+license = "MIT"
+
+[[bin]]
+name = "egui-desk-os"
+path = "src/main.rs"
+
+[dependencies]
+uefi = { version = "0.41", features = ["alloc", "global_allocator", "panic_handler"] }
