@@ -5,154 +5,428 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.io.File
 
-private val Ink = Color(0xFF101820)
-private val Panel = Color(0xFF1B2935)
-private val Panel2 = Color(0xFF243746)
-private val Mint = Color(0xFF83E0C1)
-private val Muted = Color(0xFF9EB1BE)
+private data class CogTheme(
+    val name: String,
+    val bg: Color,
+    val panel: Color,
+    val panelAlt: Color,
+    val accent: Color,
+    val muted: Color,
+    val selected: Color,
+    val border: Color
+)
+
+private val palettes = listOf(
+    CogTheme("Rustio", Color(0xFF0C0F13), Color(0xFF191D22), Color(0xFF242A30), Color(0xFFDA7736), Color(0xFF9DA3A9), Color(0xFF4A2D1D), Color(0xFF5C3B27)),
+    CogTheme("Midnight", Color(0xFF0A101C), Color(0xFF141E30), Color(0xFF1D2B40), Color(0xFF4FA6FF), Color(0xFF91A4BE), Color(0xFF1E3E5B), Color(0xFF304156)),
+    CogTheme("Forest", Color(0xFF0C1412), Color(0xFF17241F), Color(0xFF20372D), Color(0xFF5BBE89), Color(0xFF96AEA0), Color(0xFF1F4433), Color(0xFF345B45)),
+    CogTheme("Violet", Color(0xFF120F19), Color(0xFF201A2B), Color(0xFF2D253B), Color(0xFFAE87EB), Color(0xFFA99EBB), Color(0xFF412E57), Color(0xFF53406B))
+)
+
+private val sections = listOf("Home", "Files", "Shell", "Storage", "Settings", "Apps", "System", "Themes")
+private val sectionMarks = listOf("⌂", "▤", ">_", "▦", "⚙", "◈", "ⓘ", "◐")
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = android.graphics.Color.rgb(16, 24, 32)
-        window.navigationBarColor = android.graphics.Color.rgb(16, 24, 32)
         val workspace = File(filesDir, "workspace").apply { mkdirs() }
+        val prefs = getSharedPreferences("cogdesk", MODE_PRIVATE)
         setContent {
-            MaterialTheme(colorScheme = darkColorScheme(background = Ink, surface = Panel, primary = Mint, onBackground = Color.White, onSurface = Color.White)) {
-                DeskHome(workspace, runCatching { RustBridge.nativeVersion() }.getOrDefault("Rust engine unavailable"))
+            var themeIndex by remember { mutableIntStateOf(prefs.getInt("theme", 0).coerceIn(0, palettes.lastIndex)) }
+            val theme = palettes[themeIndex]
+            SideEffect {
+                window.statusBarColor = theme.bg.toArgbInt()
+                window.navigationBarColor = theme.bg.toArgbInt()
+            }
+            MaterialTheme(colorScheme = darkColorScheme(
+                background = theme.bg,
+                surface = theme.panel,
+                primary = theme.accent,
+                onPrimary = theme.bg,
+                onBackground = Color.White,
+                onSurface = Color.White
+            )) {
+                CogdeskApp(
+                    workspace = workspace,
+                    engineVersion = runCatching { RustBridge.nativeVersion() }.getOrDefault("Rust engine unavailable"),
+                    theme = theme,
+                    themeIndex = themeIndex,
+                    onThemeChange = {
+                        themeIndex = it
+                        prefs.edit().putInt("theme", it).apply()
+                    }
+                )
+            }
+        }
+    }
+}
+
+private fun Color.toArgbInt(): Int =
+    android.graphics.Color.rgb((red * 255).toInt(), (green * 255).toInt(), (blue * 255).toInt())
+
+@Composable
+private fun CogdeskApp(
+    workspace: File,
+    engineVersion: String,
+    theme: CogTheme,
+    themeIndex: Int,
+    onThemeChange: (Int) -> Unit
+) {
+    var section by remember { mutableStateOf("Home") }
+    var files by remember { mutableStateOf(emptyList<String>()) }
+    var newFile by remember { mutableStateOf("") }
+    var notice by remember { mutableStateOf("CogFS workspace ready") }
+
+    fun refreshFiles() {
+        val listing = runCatching {
+            RustBridge.nativeListFiles(workspace.absolutePath)
+        }.getOrElse { "ERROR\t${it.message}" }
+        files = listing.lineSequence().filter { it.isNotBlank() }.toList()
+        notice = if (listing.startsWith("ERROR")) listing else "CogFS workspace refreshed"
+    }
+
+    LaunchedEffect(section) {
+        if (section == "Files") refreshFiles()
+    }
+
+    Column(Modifier.fillMaxSize().background(theme.bg)) {
+        Column(Modifier.fillMaxWidth().background(theme.panel).padding(horizontal = 18.dp, vertical = 14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("◈", color = theme.accent, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.width(9.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("COGDESK OS", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
+                    Text("BUILT BY SOLONTRICH", color = theme.muted, fontSize = 9.sp, letterSpacing = 1.4.sp)
+                }
+                Surface(color = theme.selected, shape = RoundedCornerShape(50), border = androidx.compose.foundation.BorderStroke(1.dp, theme.border)) {
+                    Text("ANDROID", Modifier.padding(horizontal = 11.dp, vertical = 7.dp), color = theme.accent, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(7.dp).background(theme.accent, RoundedCornerShape(50)))
+                Spacer(Modifier.width(7.dp))
+                Text("COGDESK WORKSPACE", color = theme.muted, fontSize = 10.sp, letterSpacing = 1.3.sp)
+                Spacer(Modifier.weight(1f))
+                Text(sections.getOrElse(sections.indexOf(section)) { "HOME" }.uppercase(), color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+
+        Row(
+            Modifier.fillMaxWidth().background(theme.panel).horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 9.dp),
+            horizontalArrangement = Arrangement.spacedBy(7.dp)
+        ) {
+            sections.forEachIndexed { index, item ->
+                val active = section == item
+                Surface(
+                    color = if (active) theme.selected else Color.Transparent,
+                    shape = RoundedCornerShape(10.dp),
+                    border = if (active) androidx.compose.foundation.BorderStroke(1.dp, theme.border) else null,
+                    modifier = Modifier.clickable { section = item }
+                ) {
+                    Row(Modifier.padding(horizontal = 11.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(sectionMarks[index], color = if (active) theme.accent else theme.muted, fontSize = 14.sp)
+                        Spacer(Modifier.width(6.dp))
+                        Text(item, color = if (active) Color.White else theme.muted, fontSize = 11.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium)
+                    }
+                }
+            }
+        }
+
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp)) {
+            when (section) {
+                "Home" -> HomeScreen(theme, workspace, files.size, notice, onOpen = { section = it; if (it == "Files") refreshFiles() })
+                "Files" -> FilesScreen(theme, files, newFile, { newFile = it }, {
+                    val name = newFile.trim()
+                    if (name.isNotEmpty() && runCatching { RustBridge.nativeCreateFile(workspace.absolutePath, name) }.getOrDefault(false)) {
+                        newFile = ""
+                        refreshFiles()
+                    } else notice = "File creation failed. Check the file name."
+                }, notice)
+                "Shell" -> PlaceholderScreen(theme, "COGSHELL", "Internal command workspace", "The Android command interface is not connected yet.", listOf("CogFS command bridge", "Command history", "Directory navigation"))
+                "Storage" -> StorageScreen(theme, workspace, files.size)
+                "Settings" -> SettingsScreen(theme, engineVersion, workspace)
+                "Apps" -> AppsScreen(theme) { target -> if (target == "Files") { section = target; refreshFiles() } else section = target }
+                "System" -> SystemScreen(theme, engineVersion)
+                "Themes" -> ThemesScreen(theme, themeIndex, onThemeChange)
+            }
+        }
+
+        Column(Modifier.fillMaxWidth().background(theme.panel).padding(horizontal = 14.dp, vertical = 9.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(6.dp).background(theme.accent, RoundedCornerShape(50)))
+                Spacer(Modifier.width(7.dp))
+                Text(notice, color = theme.muted, fontSize = 10.sp, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("RUST ENGINE", color = theme.accent, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
             }
         }
     }
 }
 
 @Composable
-private fun DeskHome(workspace: File, engineVersion: String) {
-    var section by remember { mutableStateOf("Home") }
-    var files by remember { mutableStateOf(emptyList<String>()) }
-    var newFile by remember { mutableStateOf("") }
-    var status by remember { mutableStateOf("Engine ready") }
+private fun PageHeading(theme: CogTheme, eyebrow: String, title: String, subtitle: String) {
+    Text(eyebrow, color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp)
+    Spacer(Modifier.height(5.dp))
+    Text(title, color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+    Spacer(Modifier.height(5.dp))
+    Text(subtitle, color = theme.muted, fontSize = 12.sp, lineHeight = 18.sp)
+    Spacer(Modifier.height(18.dp))
+}
 
-    fun refresh() {
-        val listing = runCatching { RustBridge.nativeListFiles(workspace.absolutePath) }.getOrElse { "ERROR\t${it.message}" }
-        files = listing.lineSequence().filter { it.isNotBlank() }.toList()
-        status = if (listing.startsWith("ERROR")) listing else "Workspace synced by RustDeskFS"
+@Composable
+private fun PanelCard(theme: CogTheme, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = theme.panel),
+        border = androidx.compose.foundation.BorderStroke(1.dp, theme.border.copy(alpha = 0.55f))
+    ) {
+        Column(Modifier.padding(16.dp), content = content)
     }
-    LaunchedEffect(section) { if (section == "Files") refresh() }
+}
 
-    Column(Modifier.fillMaxSize().background(Ink).padding(horizontal = 18.dp)) {
-        Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            Column {
-                Text("EGUI / DESK", color = Mint, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-                Text("Egui Desk OS", fontSize = 25.sp, fontWeight = FontWeight.Bold)
-            }
-            Surface(color = Panel2, shape = RoundedCornerShape(50)) {
-                Text("ANDROID", Modifier.padding(horizontal = 14.dp, vertical = 8.dp), color = Mint, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-            }
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("Home", "Files", "Apps", "Settings").forEach { item ->
-                Surface(color = if (section == item) Mint else Panel, shape = RoundedCornerShape(14.dp), modifier = Modifier.weight(1f).clickable { section = item }) {
-                    Text(item, Modifier.padding(vertical = 13.dp), color = if (section == item) Ink else Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                }
-            }
-        }
+@Composable
+private fun HomeScreen(theme: CogTheme, workspace: File, fileCount: Int, notice: String, onOpen: (String) -> Unit) {
+    PageHeading(theme, "WORKSPACE / OVERVIEW", "Welcome to Cogdesk", "Your phone workspace, built around CogFS and the Rust engine.")
+    PanelCard(theme, Modifier.heightIn(min = 190.dp)) {
+        Text("COGDESK OS", color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
+        Spacer(Modifier.height(12.dp))
+        Text("A focused space for your work.", color = Color.White, fontSize = 26.sp, lineHeight = 31.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(9.dp))
+        Text("Rust-powered storage with a native Android interface.", color = theme.muted, fontSize = 13.sp, lineHeight = 19.sp)
         Spacer(Modifier.height(18.dp))
-        when (section) {
-            "Home" -> {
-                Surface(color = Panel, shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(20.dp)) {
-                        Text("YOUR POCKET DESKTOP", color = Mint, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
-                        Spacer(Modifier.height(10.dp))
-                        Text("A workspace built for touch.", fontSize = 26.sp, lineHeight = 31.sp, fontWeight = FontWeight.Bold)
-                        Spacer(Modifier.height(8.dp))
-                        Text("Rust runs the core. Compose draws the Android interface.", color = Muted, fontSize = 14.sp)
-                        Spacer(Modifier.height(18.dp))
-                        Button(onClick = { section = "Files" }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) { Text("Open file manager") }
-                    }
-                }
-                Spacer(Modifier.height(14.dp))
-                Text("WORKSPACE", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-                Spacer(Modifier.height(10.dp))
-                listOf("Files" to "Browse your RustDeskFS workspace", "Apps" to "Your desktop app launcher", "Settings" to "Engine and device details").forEach { (title, detail) ->
-                    Surface(color = Panel, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().padding(bottom = 9.dp).clickable { section = title }) {
-                        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(title, color = Mint, fontWeight = FontWeight.Bold, modifier = Modifier.width(82.dp))
-                            Text(detail, color = Muted, fontSize = 13.sp)
-                        }
-                    }
-                }
+        Button(onClick = { onOpen("Files") }, colors = ButtonDefaults.buttonColors(containerColor = theme.accent, contentColor = theme.bg), shape = RoundedCornerShape(10.dp)) {
+            Text("Open file manager", fontWeight = FontWeight.Bold)
+        }
+    }
+    Spacer(Modifier.height(15.dp))
+    Text("WORKSPACE STATUS", color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+    Spacer(Modifier.height(9.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+        StatCard(theme, "FILES", fileCount.toString(), Modifier.weight(1f))
+        StatCard(theme, "PLATFORM", "Android", Modifier.weight(1f))
+    }
+    Spacer(Modifier.height(9.dp))
+    PanelCard(theme) {
+        Text("VIRTUAL PATH", color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+        Spacer(Modifier.height(6.dp))
+        Text(workspace.absolutePath, color = Color.White, fontSize = 11.sp)
+        Spacer(Modifier.height(10.dp))
+        Text(notice, color = theme.muted, fontSize = 11.sp)
+    }
+    Spacer(Modifier.height(17.dp))
+    Text("QUICK ACCESS", color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+    Spacer(Modifier.height(9.dp))
+    listOf("Files" to "Browse your CogFS workspace", "Shell" to "Open the command workspace", "Storage" to "View storage information", "Themes" to "Change the Rustio appearance").forEach { (name, detail) ->
+        AccessRow(theme, name, detail) { onOpen(name) }
+        Spacer(Modifier.height(8.dp))
+    }
+}
+
+@Composable
+private fun StatCard(theme: CogTheme, label: String, value: String, modifier: Modifier = Modifier) {
+    PanelCard(theme, modifier) {
+        Text(label, color = theme.muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+        Spacer(Modifier.height(5.dp))
+        Text(value, color = theme.accent, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun AccessRow(theme: CogTheme, title: String, detail: String, onClick: () -> Unit) {
+    PanelCard(theme, Modifier.clickable(onClick = onClick)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("◈", color = theme.accent, fontSize = 18.sp)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(title, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text(detail, color = theme.muted, fontSize = 11.sp)
             }
-            "Files" -> {
-                Text("RUSTDESKFS", color = Mint, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-                Text("Private app workspace", color = Muted, fontSize = 13.sp)
-                Spacer(Modifier.height(12.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    BasicTextField(value = newFile, onValueChange = { newFile = it }, modifier = Modifier.weight(1f).background(Panel, RoundedCornerShape(12.dp)).padding(15.dp), singleLine = true, textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 14.sp), decorationBox = { inner -> if (newFile.isEmpty()) Text("New file name", color = Muted); inner() })
-                    Spacer(Modifier.width(8.dp))
-                    Button(onClick = {
-                        if (newFile.isNotBlank() && runCatching { RustBridge.nativeCreateFile(workspace.absolutePath, newFile) }.getOrDefault(false)) { newFile = ""; refresh() }
-                        else status = "File creation failed. Use a simple file name."
-                    }) { Text("Create") }
-                }
-                Spacer(Modifier.height(12.dp))
-                LazyColumn(Modifier.weight(1f)) {
-                    items(files) { line ->
-                        val parts = line.split("\t")
-                        val error = parts.firstOrNull() == "ERROR"
-                        Surface(color = Panel, shape = RoundedCornerShape(13.dp), modifier = Modifier.fillMaxWidth().padding(bottom = 7.dp)) {
-                            Row(Modifier.padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text(if (error) "!" else if (parts.firstOrNull() == "DIR") "▰" else "▤", color = Mint, fontSize = 18.sp)
-                                Spacer(Modifier.width(12.dp))
-                                Text(parts.getOrElse(1) { line }, modifier = Modifier.weight(1f), fontSize = 14.sp)
-                                Text(parts.getOrNull(2) ?: "", color = Muted, fontSize = 11.sp)
-                            }
-                        }
-                    }
-                }
-                Text(status, color = Muted, fontSize = 11.sp, modifier = Modifier.padding(vertical = 10.dp))
+            Text("›", color = theme.accent, fontSize = 23.sp)
+        }
+    }
+}
+
+@Composable
+private fun FilesScreen(theme: CogTheme, files: List<String>, newFile: String, onName: (String) -> Unit, onCreate: () -> Unit, notice: String) {
+    PageHeading(theme, "COGFS / FILE MANAGER", "Your files", "Browse and create files in the app workspace.")
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        BasicTextField(
+            value = newFile,
+            onValueChange = onName,
+            modifier = Modifier.weight(1f).background(theme.panel, RoundedCornerShape(10.dp)).padding(14.dp),
+            singleLine = true,
+            textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 13.sp),
+            decorationBox = { inner -> if (newFile.isEmpty()) Text("New file name", color = theme.muted, fontSize = 13.sp); inner() }
+        )
+        Spacer(Modifier.width(8.dp))
+        Button(onClick = onCreate, colors = ButtonDefaults.buttonColors(containerColor = theme.accent, contentColor = theme.bg), shape = RoundedCornerShape(10.dp)) { Text("Create") }
+    }
+    Spacer(Modifier.height(12.dp))
+    PanelCard(theme) {
+        Text("WORKSPACE CONTENTS", color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+        Spacer(Modifier.height(10.dp))
+        if (files.isEmpty()) Text("No files in this folder yet.", color = theme.muted, fontSize = 12.sp)
+        files.forEach { line ->
+            val parts = line.split("\t")
+            val error = parts.firstOrNull() == "ERROR"
+            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(if (error) "!" else if (parts.firstOrNull() == "DIR") "▰" else "▤", color = theme.accent, fontSize = 18.sp)
+                Spacer(Modifier.width(10.dp))
+                Text(parts.getOrElse(1) { line }, color = Color.White, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                Text(parts.getOrNull(2) ?: "", color = theme.muted, fontSize = 10.sp)
             }
-            "Apps" -> {
-                Text("APP LAUNCHER", color = Mint, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-                Spacer(Modifier.height(12.dp))
-                listOf("Files" to "RustDeskFS file manager", "Terminal" to "Rust command console · planned", "Editor" to "Touch text editor · planned", "Settings" to "Device and workspace settings").forEach { (name, detail) ->
-                    Surface(color = Panel, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().padding(bottom = 9.dp).clickable { if (name == "Files") section = "Files" }) {
-                        Column(Modifier.padding(17.dp)) { Text(name, color = Color.White, fontWeight = FontWeight.Bold); Text(detail, color = Muted, fontSize = 12.sp) }
-                    }
-                }
+            HorizontalDivider(color = theme.border.copy(alpha = 0.5f))
+        }
+    }
+    Spacer(Modifier.height(8.dp))
+    Text(notice, color = theme.muted, fontSize = 10.sp)
+}
+
+@Composable
+private fun PlaceholderScreen(theme: CogTheme, eyebrow: String, title: String, detail: String, items: List<String>) {
+    PageHeading(theme, eyebrow, title, detail)
+    PanelCard(theme) {
+        Text("IN DEVELOPMENT", color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.3.sp)
+        Spacer(Modifier.height(9.dp))
+        items.forEach {
+            Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("◈", color = theme.accent)
+                Spacer(Modifier.width(10.dp))
+                Text(it, color = Color.White, fontSize = 12.sp)
             }
-            else -> {
-                Text("SYSTEM", color = Mint, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-                Spacer(Modifier.height(12.dp))
-                Surface(color = Panel, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(17.dp)) {
-                        Text("Rust engine", fontWeight = FontWeight.Bold)
-                        Text(engineVersion, color = Muted, fontSize = 12.sp)
-                        Spacer(Modifier.height(14.dp))
-                        Text("Storage", fontWeight = FontWeight.Bold)
-                        Text(workspace.absolutePath, color = Muted, fontSize = 11.sp)
-                        Spacer(Modifier.height(14.dp))
-                        Text("Android access", fontWeight = FontWeight.Bold)
-                        Text("Files stay inside app storage. Shared folders need Android's document picker integration.", color = Muted, fontSize = 12.sp)
-                    }
+        }
+    }
+    Spacer(Modifier.height(10.dp))
+    Text("This screen follows the original Cogdesk layout. Its full service integration remains pending.", color = theme.muted, fontSize = 11.sp, lineHeight = 17.sp)
+}
+
+@Composable
+private fun StorageScreen(theme: CogTheme, workspace: File, fileCount: Int) {
+    PageHeading(theme, "COGFS / STORAGE", "Storage & health", "A view of the current Android app workspace.")
+    StatCard(theme, "VISIBLE ENTRIES", fileCount.toString())
+    Spacer(Modifier.height(10.dp))
+    PanelCard(theme) {
+        Text("WORKSPACE LOCATION", color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(7.dp))
+        Text(workspace.absolutePath, color = Color.White, fontSize = 11.sp)
+        Spacer(Modifier.height(14.dp))
+        Text("STORAGE SCOPE", color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(6.dp))
+        Text("Files currently use private app storage. Shared Android folders need Storage Access Framework integration.", color = theme.muted, fontSize = 12.sp, lineHeight = 18.sp)
+    }
+    Spacer(Modifier.height(10.dp))
+    PlaceholderScreen(theme, "COGFS / HEALTH", "Integrity checks", "Full CogFS storage diagnostics are not connected to this screen yet.", listOf("Virtual mount overview", "Payload inventory", "Integrity scan"))
+}
+
+@Composable
+private fun SettingsScreen(theme: CogTheme, engineVersion: String, workspace: File) {
+    PageHeading(theme, "SYSTEM / CONFIGURATION", "Settings", "Cogdesk environment and engine details.")
+    PanelCard(theme) {
+        InfoLine(theme, "Rust engine", engineVersion)
+        InfoLine(theme, "Platform", "Android")
+        InfoLine(theme, "Filesystem", "RustDeskFS app workspace")
+        InfoLine(theme, "Workspace", workspace.absolutePath)
+        InfoLine(theme, "Appearance", "Use Themes to change the active palette")
+    }
+    Spacer(Modifier.height(10.dp))
+    PlaceholderScreen(theme, "ANDROID / PERMISSIONS", "Device access", "Shared storage access is not enabled in this build.", listOf("Android document picker", "Shared folder permissions", "Persistent workspace settings"))
+}
+
+@Composable
+private fun InfoLine(theme: CogTheme, label: String, value: String) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 7.dp)) {
+        Text(label.uppercase(), color = theme.accent, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+        Spacer(Modifier.height(3.dp))
+        Text(value, color = theme.muted, fontSize = 11.sp)
+    }
+    HorizontalDivider(color = theme.border.copy(alpha = 0.45f))
+}
+
+@Composable
+private fun AppsScreen(theme: CogTheme, onOpen: (String) -> Unit) {
+    PageHeading(theme, "COGDESK / APPLICATIONS", "App launcher", "Open a workspace section.")
+    listOf(
+        Triple("Files", "Browse and create workspace files", "▤"),
+        Triple("Shell", "CogShell command workspace", ">_"),
+        Triple("Storage", "Storage and integrity overview", "▦"),
+        Triple("Settings", "System configuration", "⚙"),
+        Triple("System", "Operating system information", "ⓘ"),
+        Triple("Themes", "Appearance and palette manager", "◐")
+    ).forEach { (name, detail, glyph) ->
+        PanelCard(theme, Modifier.clickable { onOpen(name) }) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(glyph, color = theme.accent, fontSize = 22.sp)
+                Spacer(Modifier.width(13.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text(detail, color = theme.muted, fontSize = 11.sp)
                 }
+                Text("›", color = theme.accent, fontSize = 22.sp)
             }
         }
         Spacer(Modifier.height(8.dp))
-        Text("●  $status", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(bottom = 10.dp))
+    }
+}
+
+@Composable
+private fun SystemScreen(theme: CogTheme, engineVersion: String) {
+    PageHeading(theme, "COGDESK / SYSTEM INFO", "System information", "Cogdesk OS identity and runtime status.")
+    PanelCard(theme) {
+        Text("◈ COGDESK OS", color = theme.accent, fontSize = 20.sp, fontWeight = FontWeight.Black)
+        Spacer(Modifier.height(5.dp))
+        Text("Built by Solontrich", color = theme.muted, fontSize = 11.sp)
+        Spacer(Modifier.height(18.dp))
+        InfoLine(theme, "Operating environment", "Android")
+        InfoLine(theme, "Architecture", android.os.Build.SUPPORTED_ABIS.firstOrNull() ?: "Unknown")
+        InfoLine(theme, "Android release", android.os.Build.VERSION.RELEASE ?: "Unknown")
+        InfoLine(theme, "Rust engine", engineVersion)
+    }
+}
+
+@Composable
+private fun ThemesScreen(theme: CogTheme, selected: Int, onSelect: (Int) -> Unit) {
+    PageHeading(theme, "PERSONALIZATION / THEMES", "Theme manager", "Choose a built-in Cogdesk appearance.")
+    Text("ACTIVE THEME: ${theme.name.uppercase()}", color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+    Spacer(Modifier.height(10.dp))
+    palettes.forEachIndexed { index, palette ->
+        PanelCard(theme, Modifier.clickable { onSelect(index) }) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(palette.name, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Text(when (palette.name) {
+                        "Rustio" -> "Graphite, copper and warm amber"
+                        "Midnight" -> "Deep navy with electric blue"
+                        "Forest" -> "Dark evergreen with mint"
+                        else -> "Charcoal with soft violet"
+                    }, color = theme.muted, fontSize = 11.sp)
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    listOf(palette.bg, palette.panel, palette.accent, palette.muted).forEach { swatch ->
+                        Box(Modifier.size(17.dp).background(swatch, RoundedCornerShape(5.dp)))
+                    }
+                }
+                Spacer(Modifier.width(9.dp))
+                Text(if (selected == index) "●" else "○", color = palette.accent, fontSize = 18.sp)
+            }
+        }
+        Spacer(Modifier.height(8.dp))
     }
 }
