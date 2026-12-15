@@ -31,7 +31,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y dosfstools mtools
           mkdir -p image/EFI/BOOT
-          cp target/x86_64-unknown-uefi/release/egui-desk-os.efi image/EFI/BOOT/BOOTX64.EFI
+          cp kernel/target/x86_64-unknown-uefi/release/egui-desk-os.efi image/EFI/BOOT/BOOTX64.EFI
           dd if=/dev/zero of=egui-desk-os-uefi.img bs=1M count=64
           mkfs.fat -F 32 egui-desk-os-uefi.img
           mmd -i egui-desk-os-uefi.img ::/EFI
@@ -43,6 +43,6 @@ jobs:
           name: egui-desk-os-uefi
           path: |
             egui-desk-os-uefi.img
-            target/x86_64-unknown-uefi/release/egui-desk-os.efi
+            kernel/target/x86_64-unknown-uefi/release/egui-desk-os.efi
           if-no-files-found: error
           retention-days: 30
