@@ -1,0 +1,2 @@
+[target.aarch64-linux-android]
+# Set ANDROID_NDK_HOME or ANDROID_NDK_ROOT before building with cargo-ndk.
