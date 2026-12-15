@@ -1,4 +1,4 @@
-# Egui Desk OS bootable foundation
+# Oxide Edge OS bootable foundation
 
 This folder contains the first bootable Rust build.
 
@@ -19,7 +19,7 @@ The first shell includes:
 
 This is an early UEFI shell, not yet a standalone kernel. UEFI still provides
 the display, keyboard, and FAT filesystem services. The next stages replace
-those firmware services with Egui Desk OS drivers and kernel services.
+those firmware services with Oxide Edge OS drivers and kernel services.
 
 ## Build
 
