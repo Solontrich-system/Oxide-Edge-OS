@@ -1,6 +1,6 @@
 # Android app
 
-Egui Desk OS now has a Kotlin and Jetpack Compose Android shell with a Rust
+Oxide Edge OS now has a Kotlin and Jetpack Compose Android shell with a Rust
 native engine. The first Android target is ARM64.
 
 ## Architecture
