@@ -46,17 +46,13 @@ private val palettes = listOf(
     OxideTheme("Rust Dark", Color(0xFF080B0F), Color(0xFF111820), Color(0xFF1A252E), Color(0xFFFF6A00), Color(0xFFAAB6C2), Color(0xFF382013), Color(0xFF55331F))
 )
 
-private val sections = listOf("Home", "Desktop", "Files", "Shared", "Shell", "Storage", "Settings", "Apps", "System", "Themes")
-private val sectionMarks = listOf("⌂", "▦", "▤", "▣", ">_", "▦", "⚙", "◈", "ⓘ", "◐")
+private val sections = listOf("Home", "Files", "Shared", "Storage", "Settings", "Apps", "System", "Themes", "Configuration")
+private val sectionMarks = listOf("⌂", "▤", "▣", "▦", "⚙", "◈", "ⓘ", "◐", "⚙")
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val legacyWorkspace = File(filesDir, "workspace")
-        val workspace = File(filesDir, "oxide-edge-os")
-        if (!workspace.exists() && legacyWorkspace.exists()) {
-            legacyWorkspace.renameTo(workspace)
-        }
+        val workspace = filesDir
         workspace.mkdirs()
         val prefs = getSharedPreferences("egui_desk_os", MODE_PRIVATE)
         val legacyPrefs = getSharedPreferences("cogdesk", MODE_PRIVATE)
@@ -156,15 +152,6 @@ private fun OxideEdgeOsApp(
 
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp)) {
             when (section) {
-                "Desktop" -> OxideDesktop(
-                    background = theme.bg,
-                    panel = theme.panel,
-                    accent = theme.accent,
-                    muted = theme.muted,
-                    border = theme.border,
-                    onOpenFiles = { section = "Files"; refreshFiles() },
-                    onOpenSettings = { section = "Settings" }
-                )
                 "Home" -> RustDashboardScreen(workspace, files.size, notice, onOpen = { section = it; if (it == "Files") refreshFiles() })
                 "Files" -> FilesScreen(
                     theme, files, currentDirectory, { target -> currentDirectory = target; selectedFile = "" }, newFile, { newFile = it }, {
@@ -203,9 +190,9 @@ private fun OxideEdgeOsApp(
                     }
                 )
                 "Shared" -> SharedStorageScreen(theme, sharedTreeUri, { sharedPicker.launch(null) })
-                "Shell" -> PlaceholderScreen(theme, "EGUI SHELL", "Internal command workspace", "The Android command interface is not connected yet.", listOf("CogFS command bridge", "Command history", "Directory navigation"))
                 "Storage" -> StorageScreen(theme, workspace, files.size)
-                "Settings" -> SettingsScreen(theme, engineVersion, workspace)
+                "Settings" -> SettingsScreen(theme, onOpen = { section = it })
+                "Configuration" -> SystemConfigurationScreen(theme, engineVersion, workspace)
                 "Apps" -> AppsScreen(theme) { target -> if (target == "Files") { section = target; refreshFiles() } else section = target }
                 "System" -> SystemScreen(theme, engineVersion)
                 "Themes" -> ThemesScreen(theme, themeIndex, onThemeChange)
@@ -317,7 +304,7 @@ private fun HomeScreen(theme: OxideTheme, workspace: File, fileCount: Int, notic
     Spacer(Modifier.height(17.dp))
     Text("QUICK ACCESS", color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
     Spacer(Modifier.height(9.dp))
-    listOf("Files" to "Browse your CogFS workspace", "Shell" to "Open the command workspace", "Storage" to "View storage information", "Themes" to "Change the Rustio appearance").forEach { (name, detail) ->
+    listOf("Files" to "Browse your workspace", "Storage" to "View storage information", "Themes" to "Manage the Rust Dark theme").forEach { (name, detail) ->
         AccessRow(theme, name, detail) { onOpen(name) }
         Spacer(Modifier.height(8.dp))
     }
@@ -509,18 +496,40 @@ private fun StorageScreen(theme: OxideTheme, workspace: File, fileCount: Int) {
 }
 
 @Composable
-private fun SettingsScreen(theme: OxideTheme, engineVersion: String, workspace: File) {
-    PageHeading(theme, "SYSTEM / CONFIGURATION", "Settings", "Oxide Edge OS environment and engine details.")
+private fun SettingsScreen(theme: OxideTheme, onOpen: (String) -> Unit) {
+    PageHeading(theme, "OXIDE EDGE OS / SETTINGS", "Settings", "Choose a system settings section.")
+    listOf(
+        Triple("Theme Manager", "Manage the Rust Dark interface", "◐" to "Themes"),
+        Triple("System Information", "View device and engine details", "ⓘ" to "System"),
+        Triple("System Configuration", "Workspace, storage and permissions", "⚙" to "Configuration")
+    ).forEach { (name, detail, target) ->
+        PanelCard(theme, Modifier.clickable { onOpen(target.second) }) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(target.first, color = theme.accent, fontSize = 22.sp)
+                Spacer(Modifier.width(13.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text(detail, color = theme.muted, fontSize = 11.sp)
+                }
+                Text("›", color = theme.accent, fontSize = 22.sp)
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+    }
+}
+
+@Composable
+private fun SystemConfigurationScreen(theme: OxideTheme, engineVersion: String, workspace: File) {
+    PageHeading(theme, "SYSTEM / CONFIGURATION", "System configuration", "Oxide Edge OS workspace and device access.")
     PanelCard(theme) {
         InfoLine(theme, "Rust engine", engineVersion)
         InfoLine(theme, "Platform", "Android")
         InfoLine(theme, "Filesystem", "CogFS · Oxide Edge OS")
-        InfoLine(theme, "Workspace", "Oxide Edge OS private workspace")
+        InfoLine(theme, "Workspace", "Private app files directory")
         InfoLine(theme, "Workspace path", workspace.absolutePath)
-        InfoLine(theme, "Appearance", "Use Themes to change the active palette")
     }
     Spacer(Modifier.height(10.dp))
-    PlaceholderScreen(theme, "ANDROID / PERMISSIONS", "Device access", "Shared storage access is not enabled in this build.", listOf("Android document picker", "Shared folder permissions", "Persistent workspace settings"))
+    PlaceholderScreen(theme, "ANDROID / PERMISSIONS", "Device access", "Shared storage access uses Android's folder picker.", listOf("Android document picker", "Shared folder permissions", "Persistent workspace settings"))
 }
 
 @Composable
@@ -539,12 +548,10 @@ private fun AppsScreen(theme: OxideTheme, onOpen: (String) -> Unit) {
     listOf(
         Triple("Files", "Browse and create workspace files", "▤"),
         Triple("Shared", "Android shared folders", "▣"),
-        Triple("Desktop", "Desktop workspace view", "▦"),
-        Triple("Shell", "Egui Shell command workspace", ">_"),
         Triple("Storage", "Storage and integrity overview", "▦"),
         Triple("Settings", "System configuration", "⚙"),
         Triple("System", "Operating system information", "ⓘ"),
-        Triple("Themes", "Appearance and palette manager", "◐")
+        Triple("Themes", "Rust Dark theme manager", "◐")
     ).forEach { (name, detail, glyph) ->
         PanelCard(theme, Modifier.clickable { onOpen(name) }) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -593,7 +600,7 @@ private fun ThemesScreen(theme: OxideTheme, selected: Int, onSelect: (Int) -> Un
     var wallpaper by remember { mutableStateOf("Rust Mountains") }
     var font by remember { mutableStateOf("Modern") }
     val tabs = listOf("Themes", "Customise", "Wallpaper", "Fonts")
-    PageHeading(theme, "PERSONALIZATION / APPEARANCE", "Theme Manager", "Make Oxide Edge OS feel like your own.")
+    PageHeading(theme, "PERSONALIZATION", "Theme Manager", "Make Oxide Edge OS feel like your own.")
     Row(Modifier.fillMaxWidth().background(theme.panel, RoundedCornerShape(14.dp)).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
         tabs.forEach { item ->
             val active = tab == item
