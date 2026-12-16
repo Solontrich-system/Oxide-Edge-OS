@@ -45,3 +45,83 @@ pub extern "system" fn Java_com_eguideskos_app_RustBridge_nativeCreateFile(mut e
     });
     if result.is_ok() { 1 } else { 0 }
 }
+
+
+
+fn jstring_arg(env: &mut JNIEnv<'_>, value: JString<'_>) -> Result<String, String> {
+    env.get_string(&value).map(|s| s.into()).map_err(|e| e.to_string())
+}
+
+fn valid_relative_path(path: &str) -> bool {
+    !path.trim().is_empty()
+        && !path.starts_with('/')
+        && !path.split('/').any(|part| part.is_empty() || part == "." || part == "..")
+        && !path.contains('\\')
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_eguideskos_app_RustBridge_nativeReadFile(mut env: JNIEnv<'_>, _class: JClass<'_>, root: JString<'_>, path: JString<'_>) -> jstring {
+    let result = (|| {
+        let root = jstring_arg(&mut env, root)?;
+        let path = jstring_arg(&mut env, path)?;
+        if !valid_relative_path(&path) { return Err("Invalid file path".into()); }
+        let storage = storage_root(root)?;
+        let data = storage.read_file(&format!("/{path}"), &Credentials::admin("oxide"))
+            .map_err(|e| e.to_string())?;
+        String::from_utf8(data).map_err(|_| "File is not valid UTF-8 text".into())
+    })();
+    result_string(&mut env, result.unwrap_or_else(|e| format!("ERROR\t{e}")))
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_eguideskos_app_RustBridge_nativeWriteFile(mut env: JNIEnv<'_>, _class: JClass<'_>, root: JString<'_>, path: JString<'_>, contents: JString<'_>) -> jboolean {
+    let result = (|| {
+        let root = jstring_arg(&mut env, root)?;
+        let path = jstring_arg(&mut env, path)?;
+        let contents = jstring_arg(&mut env, contents)?;
+        if !valid_relative_path(&path) { return Err("Invalid file path".into()); }
+        let mut storage = storage_root(root)?;
+        storage.write_file(&format!("/{path}"), contents.as_bytes(), &Credentials::admin("oxide"), Permissions::from_bits(0o644))
+            .map_err(|e| e.to_string())
+    })();
+    if result.is_ok() { 1 } else { 0 }
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_eguideskos_app_RustBridge_nativeDeleteFile(mut env: JNIEnv<'_>, _class: JClass<'_>, root: JString<'_>, path: JString<'_>) -> jboolean {
+    let result = (|| {
+        let root = jstring_arg(&mut env, root)?;
+        let path = jstring_arg(&mut env, path)?;
+        if !valid_relative_path(&path) { return Err("Invalid file path".into()); }
+        let mut storage = storage_root(root)?;
+        storage.remove_file(&format!("/{path}"), &Credentials::admin("oxide")).map_err(|e| e.to_string())
+    })();
+    if result.is_ok() { 1 } else { 0 }
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_eguideskos_app_RustBridge_nativeCreateDirectory(mut env: JNIEnv<'_>, _class: JClass<'_>, root: JString<'_>, path: JString<'_>) -> jboolean {
+    let result = (|| {
+        let root = jstring_arg(&mut env, root)?;
+        let path = jstring_arg(&mut env, path)?;
+        if !valid_relative_path(&path) { return Err("Invalid directory path".into()); }
+        let mut storage = storage_root(root)?;
+        storage.create_dir_all(&format!("/{path}"), &Credentials::admin("oxide"), Permissions::from_bits(0o755))
+            .map_err(|e| e.to_string())
+    })();
+    if result.is_ok() { 1 } else { 0 }
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_eguideskos_app_RustBridge_nativeRename(mut env: JNIEnv<'_>, _class: JClass<'_>, root: JString<'_>, source: JString<'_>, destination: JString<'_>) -> jboolean {
+    let result = (|| {
+        let root = jstring_arg(&mut env, root)?;
+        let source = jstring_arg(&mut env, source)?;
+        let destination = jstring_arg(&mut env, destination)?;
+        if !valid_relative_path(&source) || !valid_relative_path(&destination) { return Err("Invalid rename path".into()); }
+        let mut storage = storage_root(root)?;
+        storage.rename(&format!("/{source}"), &format!("/{destination}"), &Credentials::admin("oxide"))
+            .map_err(|e| e.to_string())
+    })();
+    if result.is_ok() { 1 } else { 0 }
+}
