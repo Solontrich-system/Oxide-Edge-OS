@@ -61,7 +61,7 @@ fn valid_relative_path(path: &str) -> bool {
 
 #[no_mangle]
 pub extern "system" fn Java_com_eguideskos_app_RustBridge_nativeReadFile(mut env: JNIEnv<'_>, _class: JClass<'_>, root: JString<'_>, path: JString<'_>) -> jstring {
-    let result = (|| {
+    let result: Result<String, String> = (|| -> Result<String, String> {
         let root = jstring_arg(&mut env, root)?;
         let path = jstring_arg(&mut env, path)?;
         if !valid_relative_path(&path) { return Err("Invalid file path".into()); }
