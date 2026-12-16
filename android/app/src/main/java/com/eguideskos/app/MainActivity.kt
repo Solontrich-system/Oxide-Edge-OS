@@ -177,7 +177,7 @@ private fun OxideEdgeOsApp(
             when (section) {
                 "Home" -> HomeScreen(theme, workspace, files.size, notice, onOpen = { section = it; if (it == "Files") refreshFiles() })
                 "Files" -> FilesScreen(
-                    theme, files, currentDirectory, { target -> currentDirectory = target; selectedFile = ""; refreshFiles() }, newFile, { newFile = it }, {
+                    theme, files, currentDirectory, { target -> currentDirectory = target; selectedFile = "" }, newFile, { newFile = it }, {
                         val name = newFile.trim()
                         if (name.isNotEmpty() && runCatching { RustBridge.nativeCreateFile(workspace.absolutePath, listOf(currentDirectory, name).filter { it.isNotEmpty() }.joinToString("/")) }.getOrDefault(false)) {
                             newFile = ""
