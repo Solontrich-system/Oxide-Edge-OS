@@ -56,10 +56,20 @@ impl OxideFs {
 
         if !relative.is_empty() {
             let full = self.root.join(path);
-            let checked = if full.exists() {
-                fs::canonicalize(&full)?
-            } else {
-                fs::canonicalize(full.parent().unwrap_or(&self.root))?
+            let checked = match fs::symlink_metadata(&full) {
+                Ok(metadata) if metadata.file_type().is_symlink() => {
+                    fs::canonicalize(&full).map_err(|_| {
+                        io::Error::new(
+                            io::ErrorKind::PermissionDenied,
+                            "symlink target is unavailable or outside OxideFS",
+                        )
+                    })?
+                }
+                Ok(_) => fs::canonicalize(&full)?,
+                Err(error) if error.kind() == io::ErrorKind::NotFound => {
+                    fs::canonicalize(full.parent().unwrap_or(&self.root))?
+                }
+                Err(error) => return Err(error),
             };
 
             if !checked.starts_with(&self.root) {
