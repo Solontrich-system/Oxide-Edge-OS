@@ -177,7 +177,7 @@ private fun OxideEdgeOsApp(
             when (section) {
                 "Home" -> HomeScreen(theme, workspace, files.size, notice, onOpen = { section = it; if (it == "Files") refreshFiles() })
                 "Files" -> FilesScreen(
-                    theme, files, newFile, { newFile = it }, {
+                    theme, files, currentDirectory, { target -> currentDirectory = target; selectedFile = ""; refreshFiles() }, newFile, { newFile = it }, {
                         val name = newFile.trim()
                         if (name.isNotEmpty() && runCatching { RustBridge.nativeCreateFile(workspace.absolutePath, listOf(currentDirectory, name).filter { it.isNotEmpty() }.joinToString("/")) }.getOrDefault(false)) {
                             newFile = ""
@@ -203,9 +203,17 @@ private fun OxideEdgeOsApp(
                         val deleted = runCatching { RustBridge.nativeDeleteFile(workspace.absolutePath, listOf(currentDirectory, selectedFile).filter { it.isNotEmpty() }.joinToString("/")) }.getOrDefault(false)
                         notice = if (deleted) "Deleted $selectedFile" else "Could not delete $selectedFile"
                         if (deleted) { selectedFile = ""; editorText = ""; refreshFiles() }
+                    },
+                    { oldName, newName ->
+                        val oldPath = listOf(currentDirectory, oldName).filter { it.isNotEmpty() }.joinToString("/")
+                        val newPath = listOf(currentDirectory, newName).filter { it.isNotEmpty() }.joinToString("/")
+                        val renamed = newName.isNotBlank() && runCatching { RustBridge.nativeRename(workspace.absolutePath, oldPath, newPath) }.getOrDefault(false)
+                        notice = if (renamed) "Renamed $oldName" else "Rename failed"
+                        if (renamed) refreshFiles()
                     }
                 )
-                "Shared" -> SharedStorageScreen(theme, sharedTreeUri, { sharedPicker.launch(null) })\n                "Shell" -> PlaceholderScreen(theme, "EGUI SHELL", "Internal command workspace", "The Android command interface is not connected yet.", listOf("CogFS command bridge", "Command history", "Directory navigation"))
+                "Shared" -> SharedStorageScreen(theme, sharedTreeUri, { sharedPicker.launch(null) })
+                "Shell" -> PlaceholderScreen(theme, "EGUI SHELL", "Internal command workspace", "The Android command interface is not connected yet.", listOf("CogFS command bridge", "Command history", "Directory navigation"))
                 "Storage" -> StorageScreen(theme, workspace, files.size)
                 "Settings" -> SettingsScreen(theme, engineVersion, workspace)
                 "Apps" -> AppsScreen(theme) { target -> if (target == "Files") { section = target; refreshFiles() } else section = target }
@@ -311,11 +319,18 @@ private fun AccessRow(theme: OxideTheme, title: String, detail: String, onClick:
 
 @Composable
 private fun FilesScreen(
-    theme: OxideTheme, files: List<String>, newFile: String, onName: (String) -> Unit,
+    theme: OxideTheme, files: List<String>, currentDirectory: String, onNavigate: (String) -> Unit, newFile: String, onName: (String) -> Unit,
     onCreate: () -> Unit, notice: String, selectedFile: String, editorText: String,
-    onOpenFile: (String) -> Unit, onEditorText: (String) -> Unit, onSave: () -> Unit, onDelete: () -> Unit
+    onOpenFile: (String) -> Unit, onEditorText: (String) -> Unit, onSave: () -> Unit, onDelete: () -> Unit, onRename: (String, String) -> Unit
 ) {
-    PageHeading(theme, "COGFS / FILE MANAGER", "Your files", "Create, open, edit and remove files in your CogFS workspace.")
+    var renameTarget by remember { mutableStateOf("") }
+    var renameValue by remember { mutableStateOf("") }
+    PageHeading(theme, "COGFS / FILE MANAGER", "Your files", "Browse folders, rename entries, and edit workspace files.")
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("PATH  /" + currentDirectory, color = theme.accent, fontSize = 11.sp, modifier = Modifier.weight(1f))
+        TextButton(onClick = { onNavigate(currentDirectory.substringBeforeLast("/", "")) }, enabled = currentDirectory.isNotEmpty()) { Text("Up") }
+        TextButton(onClick = { onNavigate("") }, enabled = currentDirectory.isNotEmpty()) { Text("Root") }
+    }
     Row(verticalAlignment = Alignment.CenterVertically) {
         BasicTextField(value = newFile, onValueChange = onName,
             modifier = Modifier.weight(1f).background(theme.panel, RoundedCornerShape(10.dp)).padding(14.dp),
@@ -330,15 +345,24 @@ private fun FilesScreen(
         Spacer(Modifier.height(10.dp))
         if (files.isEmpty()) Text("No files in this folder yet.", color = theme.muted, fontSize = 12.sp)
         files.forEach { line ->
-            val parts = line.split("\\t")
+            val parts = line.split("\t")
             val error = parts.firstOrNull() == "ERROR"
             val isFile = parts.firstOrNull() == "FILE"
+            val isDirectory = parts.firstOrNull() == "DIR"
             val name = parts.getOrElse(1) { line }
-            Row(Modifier.fillMaxWidth().then(if (isFile) Modifier.clickable { onOpenFile(name) } else Modifier).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().clickable { if (isDirectory) onNavigate(listOf(currentDirectory, name).filter { it.isNotEmpty() }.joinToString("/")) else if (isFile) onOpenFile(name) }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(if (error) "!" else if (parts.firstOrNull() == "DIR") "▰" else "▤", color = theme.accent, fontSize = 18.sp)
                 Spacer(Modifier.width(10.dp))
                 Text(name, color = Color.White, fontSize = 12.sp, modifier = Modifier.weight(1f))
                 Text(parts.getOrNull(2) ?: "", color = theme.muted, fontSize = 10.sp)
+                TextButton(onClick = { renameTarget = name; renameValue = name }) { Text("Rename", color = theme.accent, fontSize = 10.sp) }
+            }
+            if (renameTarget == name) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    BasicTextField(value = renameValue, onValueChange = { renameValue = it }, modifier = Modifier.weight(1f).background(theme.bg, RoundedCornerShape(8.dp)).padding(9.dp), singleLine = true, textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 12.sp))
+                    TextButton(onClick = { onRename(name, renameValue.trim()); renameTarget = "" }) { Text("Save") }
+                    TextButton(onClick = { renameTarget = "" }) { Text("Cancel") }
+                }
             }
             HorizontalDivider(color = theme.border.copy(alpha = 0.5f))
         }
