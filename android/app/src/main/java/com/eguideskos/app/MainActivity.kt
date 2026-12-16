@@ -388,6 +388,61 @@ private fun FilesScreen(
 }
 
 @Composable
+private fun SharedStorageScreen(theme: OxideTheme, treeUri: String, onPick: () -> Unit) {
+    val context = LocalContext.current
+    var folderPath by remember(treeUri) { mutableStateOf("") }
+    var refresh by remember { mutableIntStateOf(0) }
+    var renameItem by remember { mutableStateOf<DocumentFile?>(null) }
+    var renameText by remember { mutableStateOf("") }
+    var editorUri by remember { mutableStateOf<Uri?>(null) }
+    var editorName by remember { mutableStateOf("") }
+    var editorText by remember { mutableStateOf("") }
+    val root = remember(treeUri) { if (treeUri.isBlank()) null else DocumentFile.fromTreeUri(context, Uri.parse(treeUri)) }
+    val folder = remember(root, folderPath, refresh) {
+        folderPath.split("/").filter { it.isNotBlank() }.fold(root) { parent, name -> parent?.findFile(name) }
+    }
+    PageHeading(theme, "ANDROID / SHARED STORAGE", "Shared files", "Browse a folder approved through Android's storage picker.")
+    if (root == null) {
+        PanelCard(theme) {
+            Text("Choose a shared folder to begin.", color = theme.muted, fontSize = 12.sp)
+            Button(onClick = onPick) { Text("Choose folder") }
+        }
+    } else {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("PATH  /" + folderPath, color = theme.accent, fontSize = 11.sp, modifier = Modifier.weight(1f))
+            TextButton(onClick = { folderPath = folderPath.substringBeforeLast("/", "") }, enabled = folderPath.isNotEmpty()) { Text("Up") }
+            TextButton(onClick = { folderPath = ""; refresh++ }) { Text("Root") }
+            TextButton(onClick = onPick) { Text("Change") }
+        }
+        PanelCard(theme) {
+            val children = folder?.listFiles()?.sortedWith(compareByDescending<DocumentFile> { it.isDirectory }.thenBy { it.name?.lowercase() }) ?: emptyList()
+            if (children.isEmpty()) Text("Folder empty or permission unavailable.", color = theme.muted, fontSize = 12.sp)
+            children.forEach { item ->
+                Row(Modifier.fillMaxWidth().clickable {
+                    if (item.isDirectory) folderPath = listOf(folderPath, item.name ?: "").filter { it.isNotEmpty() }.joinToString("/")
+                    else if (item.name?.substringAfterLast(".", "") in listOf("txt", "md", "json", "xml", "csv", "log")) {
+                        editorUri = item.uri; editorName = item.name ?: "Text file"
+                        editorText = runCatching { context.contentResolver.openInputStream(item.uri)?.bufferedReader()?.use { it.readText() } ?: "" }.getOrDefault("")
+                    }
+                }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(if (item.isDirectory) "▰" else "▤", color = theme.accent)
+                    Spacer(Modifier.width(8.dp))
+                    Text(item.name ?: "Unnamed", color = Color.White, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { renameItem = item; renameText = item.name ?: "" }) { Text("Rename", fontSize = 10.sp) }
+                }
+                HorizontalDivider(color = theme.border.copy(alpha = 0.5f))
+            }
+        }
+    }
+    if (renameItem != null) AlertDialog(onDismissRequest = { renameItem = null }, title = { Text("Rename item") }, text = {
+        BasicTextField(value = renameText, onValueChange = { renameText = it }, modifier = Modifier.fillMaxWidth().padding(8.dp), textStyle = androidx.compose.ui.text.TextStyle(color = Color.White))
+    }, confirmButton = { TextButton(onClick = { if (renameText.isNotBlank()) renameItem?.renameTo(renameText); renameItem = null; refresh++ }) { Text("Save") } }, dismissButton = { TextButton(onClick = { renameItem = null }) { Text("Cancel") } })
+    if (editorUri != null) AlertDialog(onDismissRequest = { editorUri = null }, title = { Text(editorName) }, text = {
+        BasicTextField(value = editorText, onValueChange = { editorText = it }, modifier = Modifier.fillMaxWidth().heightIn(min = 160.dp, max = 340.dp), textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 12.sp))
+    }, confirmButton = { TextButton(onClick = { runCatching { context.contentResolver.openOutputStream(editorUri!!, "wt")?.bufferedWriter()?.use { it.write(editorText) } }; editorUri = null }) { Text("Save") } }, dismissButton = { TextButton(onClick = { editorUri = null }) { Text("Close") } })
+}
+
+@Composable
 private fun PlaceholderScreen(theme: OxideTheme, eyebrow: String, title: String, detail: String, items: List<String>) {
     PageHeading(theme, eyebrow, title, detail)
     PanelCard(theme) {
