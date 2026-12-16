@@ -1,6 +1,12 @@
 package com.eguideskos.app
 
 import android.os.Bundle
+import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
+import androidx.documentfile.provider.DocumentFile
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
@@ -43,8 +49,8 @@ private val palettes = listOf(
     OxideTheme("Violet", Color(0xFF120F19), Color(0xFF201A2B), Color(0xFF2D253B), Color(0xFFAE87EB), Color(0xFFA99EBB), Color(0xFF412E57), Color(0xFF53406B))
 )
 
-private val sections = listOf("Home", "Files", "Shell", "Storage", "Settings", "Apps", "System", "Themes")
-private val sectionMarks = listOf("⌂", "▤", ">_", "▦", "⚙", "◈", "ⓘ", "◐")
+private val sections = listOf("Home", "Files", "Shared", "Shell", "Storage", "Settings", "Apps", "System", "Themes")
+private val sectionMarks = listOf("⌂", "▤", "▣", ">_", "▦", "⚙", "◈", "ⓘ", "◐")
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -95,6 +101,17 @@ private fun OxideEdgeOsApp(
 ) {
     var section by remember { mutableStateOf("Home") }
     var files by remember { mutableStateOf(emptyList<String>()) }
+    var currentDirectory by remember { mutableStateOf("") }
+    var sharedTreeUri by remember { mutableStateOf("") }
+    val context = LocalContext.current
+    val sharedPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) {
+            runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION) }
+            sharedTreeUri = uri.toString()
+            context.getSharedPreferences("oxide_storage", android.content.Context.MODE_PRIVATE).edit().putString("tree_uri", sharedTreeUri).apply()
+        }
+    }
+    LaunchedEffect(Unit) { sharedTreeUri = context.getSharedPreferences("oxide_storage", android.content.Context.MODE_PRIVATE).getString("tree_uri", "") ?: "" }
     var newFile by remember { mutableStateOf("") }
     var selectedFile by remember { mutableStateOf("") }
     var editorText by remember { mutableStateOf("") }
@@ -102,7 +119,7 @@ private fun OxideEdgeOsApp(
 
     fun refreshFiles() {
         val listing = runCatching {
-            RustBridge.nativeListFiles(workspace.absolutePath)
+            RustBridge.nativeListDirectory(workspace.absolutePath, currentDirectory)
         }.getOrElse { "ERROR\t${it.message}" }
         files = listing.lineSequence().filter { it.isNotBlank() }.toList()
         notice = if (listing.startsWith("ERROR")) listing else "Oxide Edge OS workspace refreshed"
@@ -162,14 +179,14 @@ private fun OxideEdgeOsApp(
                 "Files" -> FilesScreen(
                     theme, files, newFile, { newFile = it }, {
                         val name = newFile.trim()
-                        if (name.isNotEmpty() && runCatching { RustBridge.nativeCreateFile(workspace.absolutePath, name) }.getOrDefault(false)) {
+                        if (name.isNotEmpty() && runCatching { RustBridge.nativeCreateFile(workspace.absolutePath, listOf(currentDirectory, name).filter { it.isNotEmpty() }.joinToString("/")) }.getOrDefault(false)) {
                             newFile = ""
                             refreshFiles()
                             notice = "File created in CogFS"
                         } else notice = "File creation failed. Check the file name."
                     }, notice, selectedFile, editorText,
                     { name ->
-                        val result = runCatching { RustBridge.nativeReadFile(workspace.absolutePath, name) }.getOrElse { "ERROR: ${it.message}" }
+                        val result = runCatching { RustBridge.nativeReadFile(workspace.absolutePath, listOf(currentDirectory, name).filter { it.isNotEmpty() }.joinToString("/")) }.getOrElse { "ERROR: ${it.message}" }
                         if (result.startsWith("ERROR")) notice = result else {
                             selectedFile = name
                             editorText = result
@@ -178,17 +195,17 @@ private fun OxideEdgeOsApp(
                     },
                     { editorText = it },
                     {
-                        val saved = runCatching { RustBridge.nativeWriteFile(workspace.absolutePath, selectedFile, editorText) }.getOrDefault(false)
+                        val saved = runCatching { RustBridge.nativeWriteFile(workspace.absolutePath, listOf(currentDirectory, selectedFile).filter { it.isNotEmpty() }.joinToString("/"), editorText) }.getOrDefault(false)
                         notice = if (saved) "Saved $selectedFile through CogFS" else "Could not save $selectedFile"
                         if (saved) refreshFiles()
                     },
                     {
-                        val deleted = runCatching { RustBridge.nativeDeleteFile(workspace.absolutePath, selectedFile) }.getOrDefault(false)
+                        val deleted = runCatching { RustBridge.nativeDeleteFile(workspace.absolutePath, listOf(currentDirectory, selectedFile).filter { it.isNotEmpty() }.joinToString("/")) }.getOrDefault(false)
                         notice = if (deleted) "Deleted $selectedFile" else "Could not delete $selectedFile"
                         if (deleted) { selectedFile = ""; editorText = ""; refreshFiles() }
                     }
                 )
-                "Shell" -> PlaceholderScreen(theme, "EGUI SHELL", "Internal command workspace", "The Android command interface is not connected yet.", listOf("CogFS command bridge", "Command history", "Directory navigation"))
+                "Shared" -> SharedStorageScreen(theme, sharedTreeUri, { sharedPicker.launch(null) })\n                "Shell" -> PlaceholderScreen(theme, "EGUI SHELL", "Internal command workspace", "The Android command interface is not connected yet.", listOf("CogFS command bridge", "Command history", "Directory navigation"))
                 "Storage" -> StorageScreen(theme, workspace, files.size)
                 "Settings" -> SettingsScreen(theme, engineVersion, workspace)
                 "Apps" -> AppsScreen(theme) { target -> if (target == "Files") { section = target; refreshFiles() } else section = target }
