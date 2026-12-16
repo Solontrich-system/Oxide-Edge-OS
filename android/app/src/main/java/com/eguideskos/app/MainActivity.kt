@@ -96,6 +96,8 @@ private fun OxideEdgeOsApp(
     var section by remember { mutableStateOf("Home") }
     var files by remember { mutableStateOf(emptyList<String>()) }
     var newFile by remember { mutableStateOf("") }
+    var selectedFile by remember { mutableStateOf("") }
+    var editorText by remember { mutableStateOf("") }
     var notice by remember { mutableStateOf("Oxide Edge OS workspace ready") }
 
     fun refreshFiles() {
@@ -157,13 +159,35 @@ private fun OxideEdgeOsApp(
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp)) {
             when (section) {
                 "Home" -> HomeScreen(theme, workspace, files.size, notice, onOpen = { section = it; if (it == "Files") refreshFiles() })
-                "Files" -> FilesScreen(theme, files, newFile, { newFile = it }, {
-                    val name = newFile.trim()
-                    if (name.isNotEmpty() && runCatching { RustBridge.nativeCreateFile(workspace.absolutePath, name) }.getOrDefault(false)) {
-                        newFile = ""
-                        refreshFiles()
-                    } else notice = "File creation failed. Check the file name."
-                }, notice)
+                "Files" -> FilesScreen(
+                    theme, files, newFile, { newFile = it }, {
+                        val name = newFile.trim()
+                        if (name.isNotEmpty() && runCatching { RustBridge.nativeCreateFile(workspace.absolutePath, name) }.getOrDefault(false)) {
+                            newFile = ""
+                            refreshFiles()
+                            notice = "File created in CogFS"
+                        } else notice = "File creation failed. Check the file name."
+                    }, notice, selectedFile, editorText,
+                    { name ->
+                        val result = runCatching { RustBridge.nativeReadFile(workspace.absolutePath, name) }.getOrElse { "ERROR: ${it.message}" }
+                        if (result.startsWith("ERROR")) notice = result else {
+                            selectedFile = name
+                            editorText = result
+                            notice = "Editing $name"
+                        }
+                    },
+                    { editorText = it },
+                    {
+                        val saved = runCatching { RustBridge.nativeWriteFile(workspace.absolutePath, selectedFile, editorText) }.getOrDefault(false)
+                        notice = if (saved) "Saved $selectedFile through CogFS" else "Could not save $selectedFile"
+                        if (saved) refreshFiles()
+                    },
+                    {
+                        val deleted = runCatching { RustBridge.nativeDeleteFile(workspace.absolutePath, selectedFile) }.getOrDefault(false)
+                        notice = if (deleted) "Deleted $selectedFile" else "Could not delete $selectedFile"
+                        if (deleted) { selectedFile = ""; editorText = ""; refreshFiles() }
+                    }
+                )
                 "Shell" -> PlaceholderScreen(theme, "EGUI SHELL", "Internal command workspace", "The Android command interface is not connected yet.", listOf("CogFS command bridge", "Command history", "Directory navigation"))
                 "Storage" -> StorageScreen(theme, workspace, files.size)
                 "Settings" -> SettingsScreen(theme, engineVersion, workspace)
@@ -269,17 +293,17 @@ private fun AccessRow(theme: OxideTheme, title: String, detail: String, onClick:
 }
 
 @Composable
-private fun FilesScreen(theme: OxideTheme, files: List<String>, newFile: String, onName: (String) -> Unit, onCreate: () -> Unit, notice: String) {
-    PageHeading(theme, "COGFS / FILE MANAGER", "Your files", "Browse and create files in the app workspace.")
+private fun FilesScreen(
+    theme: OxideTheme, files: List<String>, newFile: String, onName: (String) -> Unit,
+    onCreate: () -> Unit, notice: String, selectedFile: String, editorText: String,
+    onOpenFile: (String) -> Unit, onEditorText: (String) -> Unit, onSave: () -> Unit, onDelete: () -> Unit
+) {
+    PageHeading(theme, "COGFS / FILE MANAGER", "Your files", "Create, open, edit and remove files in your CogFS workspace.")
     Row(verticalAlignment = Alignment.CenterVertically) {
-        BasicTextField(
-            value = newFile,
-            onValueChange = onName,
+        BasicTextField(value = newFile, onValueChange = onName,
             modifier = Modifier.weight(1f).background(theme.panel, RoundedCornerShape(10.dp)).padding(14.dp),
-            singleLine = true,
-            textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 13.sp),
-            decorationBox = { inner -> if (newFile.isEmpty()) Text("New file name", color = theme.muted, fontSize = 13.sp); inner() }
-        )
+            singleLine = true, textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 13.sp),
+            decorationBox = { inner -> if (newFile.isEmpty()) Text("New file name", color = theme.muted, fontSize = 13.sp); inner() })
         Spacer(Modifier.width(8.dp))
         Button(onClick = onCreate, colors = ButtonDefaults.buttonColors(containerColor = theme.accent, contentColor = theme.bg), shape = RoundedCornerShape(10.dp)) { Text("Create") }
     }
@@ -289,15 +313,33 @@ private fun FilesScreen(theme: OxideTheme, files: List<String>, newFile: String,
         Spacer(Modifier.height(10.dp))
         if (files.isEmpty()) Text("No files in this folder yet.", color = theme.muted, fontSize = 12.sp)
         files.forEach { line ->
-            val parts = line.split("\t")
+            val parts = line.split("\\t")
             val error = parts.firstOrNull() == "ERROR"
-            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            val isFile = parts.firstOrNull() == "FILE"
+            val name = parts.getOrElse(1) { line }
+            Row(Modifier.fillMaxWidth().then(if (isFile) Modifier.clickable { onOpenFile(name) } else Modifier).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(if (error) "!" else if (parts.firstOrNull() == "DIR") "▰" else "▤", color = theme.accent, fontSize = 18.sp)
                 Spacer(Modifier.width(10.dp))
-                Text(parts.getOrElse(1) { line }, color = Color.White, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                Text(name, color = Color.White, fontSize = 12.sp, modifier = Modifier.weight(1f))
                 Text(parts.getOrNull(2) ?: "", color = theme.muted, fontSize = 10.sp)
             }
             HorizontalDivider(color = theme.border.copy(alpha = 0.5f))
+        }
+    }
+    if (selectedFile.isNotEmpty()) {
+        Spacer(Modifier.height(14.dp))
+        PanelCard(theme) {
+            Text("TEXT EDITOR / $selectedFile", color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            Spacer(Modifier.height(9.dp))
+            BasicTextField(value = editorText, onValueChange = onEditorText,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 160.dp, max = 360.dp).background(theme.bg, RoundedCornerShape(9.dp)).padding(12.dp),
+                textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 12.sp, lineHeight = 18.sp),
+                decorationBox = { inner -> if (editorText.isEmpty()) Text("Write file contents...", color = theme.muted); inner() })
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = onSave, colors = ButtonDefaults.buttonColors(containerColor = theme.accent, contentColor = theme.bg)) { Text("Save") }
+                OutlinedButton(onClick = onDelete) { Text("Delete") }
+            }
         }
     }
     Spacer(Modifier.height(8.dp))
