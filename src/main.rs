@@ -1,7 +1,7 @@
-mod rustdeskfs;
-
+#[path = "Oxidefs.rs"]
+mod oxidefs;
 use eframe::egui;
-use rustdeskfs::RustDeskFs;
+use oxidefs::OxideFs;
 use std::{
     fs,
     path::{Path, PathBuf},
@@ -11,7 +11,7 @@ use std::{
 
 struct DeskApp {
     root: PathBuf,
-    storage: RustDeskFs,
+    storage: OxideFs,
     current_dir: PathBuf,
     selected: Option<PathBuf>,
     editor_path: Option<PathBuf>,
@@ -27,7 +27,7 @@ impl DeskApp {
         let root = std::env::current_dir()
             .unwrap_or_else(|_| PathBuf::from("."))
             .join("workspace");
-        let storage = RustDeskFs::open(&root).expect("workspace storage must open");
+        let storage = OxideFs::open(&root).expect("workspace storage must open");
         let sample = root.join("hello-rust");
         let _ = fs::create_dir_all(sample.join("src"));
         let cargo = sample.join("Cargo.toml");
