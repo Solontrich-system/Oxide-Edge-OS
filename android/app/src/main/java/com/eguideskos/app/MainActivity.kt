@@ -49,8 +49,8 @@ private val palettes = listOf(
     OxideTheme("Violet", Color(0xFF120F19), Color(0xFF201A2B), Color(0xFF2D253B), Color(0xFFAE87EB), Color(0xFFA99EBB), Color(0xFF412E57), Color(0xFF53406B))
 )
 
-private val sections = listOf("Home", "Files", "Shared", "Shell", "Storage", "Settings", "Apps", "System", "Themes")
-private val sectionMarks = listOf("⌂", "▤", "▣", ">_", "▦", "⚙", "◈", "ⓘ", "◐")
+private val sections = listOf("Home", "Desktop", "Files", "Shared", "Shell", "Storage", "Settings", "Apps", "System", "Themes")
+private val sectionMarks = listOf("⌂", "▦", "▤", "▣", ">_", "▦", "⚙", "◈", "ⓘ", "◐")
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -180,6 +180,15 @@ private fun OxideEdgeOsApp(
 
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp)) {
             when (section) {
+                "Desktop" -> OxideDesktop(
+                    background = theme.bg,
+                    panel = theme.panel,
+                    accent = theme.accent,
+                    muted = theme.muted,
+                    border = theme.border,
+                    onOpenFiles = { section = "Files"; refreshFiles() },
+                    onOpenSettings = { section = "Settings" }
+                )
                 "Home" -> HomeScreen(theme, workspace, files.size, notice, onOpen = { section = it; if (it == "Files") refreshFiles() })
                 "Files" -> FilesScreen(
                     theme, files, currentDirectory, { target -> currentDirectory = target; selectedFile = "" }, newFile, { newFile = it }, {
