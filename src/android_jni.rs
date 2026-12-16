@@ -19,25 +19,25 @@ pub extern "system" fn Java_com_eguideskos_app_RustBridge_nativeVersion(mut env:
 pub extern "system" fn Java_com_eguideskos_app_RustBridge_nativeListFiles(mut env: JNIEnv<'_>, _class: JClass<'_>, root: JString<'_>) -> jstring {
     let root: String = match env.get_string(&root) {
         Ok(value) => value.into(),
-        Err(_) => return result_string(&mut env, "ERROR\\tInvalid storage path".into()),
+        Err(_) => return result_string(&mut env, "ERROR\tInvalid storage path".into()),
     };
     let result = storage_root(root).and_then(|storage| {
         let credentials = Credentials::admin("oxide");
         storage.list_dir("/", &credentials).map(|items| {
             items.into_iter().map(|item| {
                 let kind = match item.kind { EntryKind::Directory => "DIR", EntryKind::File => "FILE" };
-                format!("{}\\t{}\\t{}", kind, item.name, item.size)
-            }).collect::<Vec<_>>().join("\\n")
+                format!("{}\t{}\t{}", kind, item.name, item.size)
+            }).collect::<Vec<_>>().join("\n")
         }).map_err(|error| error.to_string())
     });
-    result_string(&mut env, result.unwrap_or_else(|error| format!("ERROR\\t{error}")))
+    result_string(&mut env, result.unwrap_or_else(|error| format!("ERROR\t{error}")))
 }
 
 #[no_mangle]
 pub extern "system" fn Java_com_eguideskos_app_RustBridge_nativeCreateFile(mut env: JNIEnv<'_>, _class: JClass<'_>, root: JString<'_>, name: JString<'_>) -> jboolean {
     let root: String = match env.get_string(&root) { Ok(value) => value.into(), Err(_) => return 0 };
     let name: String = match env.get_string(&name) { Ok(value) => value.into(), Err(_) => return 0 };
-    if name.trim().is_empty() || name.contains('/') || name.contains('\\\\') || name == "." || name == ".." { return 0; }
+    if name.trim().is_empty() || name.contains('/') || name.contains('\\') || name == "." || name == ".." { return 0; }
     let result = storage_root(root).and_then(|mut storage| {
         let credentials = Credentials::admin("oxide");
         storage.write_file(&format!("/{name}"), &[], &credentials, Permissions::from_bits(0o644))
