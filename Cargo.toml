@@ -13,6 +13,9 @@ crate-type = ["rlib", "cdylib"]
 default = []
 android = []
 
+[dependencies]
+cogfs = { git = "https://github.com/Solontrich-system/Cogdesk-os", rev = "d8d7170be3ee659bc250e6d9388e26cd0a635327" }
+
 [target.'cfg(not(target_os = "android"))'.dependencies]
 eframe = "0.31"
 
