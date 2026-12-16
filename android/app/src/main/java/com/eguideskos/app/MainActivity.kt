@@ -245,6 +245,34 @@ private fun OxideEdgeOsApp(
             }
         }
     }
+
+    Row(
+        Modifier.fillMaxWidth().background(theme.panel).padding(horizontal = 8.dp, vertical = 7.dp),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        listOf("Home", "Files", "Apps", "Settings").forEach { item ->
+            Column(
+                Modifier.weight(1f).clickable {
+                    section = item
+                    if (item == "Files") refreshFiles()
+                }.padding(vertical = 5.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    when (item) {
+                        "Home" -> "⌂"
+                        "Files" -> "▤"
+                        "Apps" -> "▦"
+                        else -> "⚙"
+                    },
+                    color = if (section == item) theme.accent else theme.muted,
+                    fontSize = 19.sp
+                )
+                Text(item, color = if (section == item) theme.accent else theme.muted, fontSize = 10.sp)
+            }
+        }
+    }
 }
 
 @Composable
