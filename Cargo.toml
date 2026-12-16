@@ -13,6 +13,9 @@ crate-type = ["rlib", "cdylib"]
 default = []
 android = []
 
+[dependencies]
+vfs = "0.13"
+
 [target.'cfg(not(target_os = "android"))'.dependencies]
 eframe = "0.31"
 
