@@ -135,7 +135,7 @@ private fun OxideEdgeOsApp(
                 Text("◈", color = theme.accent, fontSize = 25.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.width(9.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("OXIDE EDGE OS OS", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
+                    Text("OXIDE EDGE OS", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
                     Text("BUILT BY SOLONTRICH", color = theme.muted, fontSize = 9.sp, letterSpacing = 1.4.sp)
                 }
                 Surface(color = theme.selected, shape = RoundedCornerShape(50), border = androidx.compose.foundation.BorderStroke(1.dp, theme.border)) {
@@ -259,7 +259,7 @@ private fun PanelCard(theme: OxideTheme, modifier: Modifier = Modifier, content:
 private fun HomeScreen(theme: OxideTheme, workspace: File, fileCount: Int, notice: String, onOpen: (String) -> Unit) {
     PageHeading(theme, "WORKSPACE / OVERVIEW", "Welcome to Oxide Edge OS", "Your phone workspace, built around CogFS and the Rust engine.")
     PanelCard(theme, Modifier.heightIn(min = 190.dp)) {
-        Text("OXIDE EDGE OS OS", color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
+        Text("OXIDE EDGE OS", color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
         Spacer(Modifier.height(12.dp))
         Text("A focused space for your work.", color = Color.White, fontSize = 26.sp, lineHeight = 31.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(9.dp))
@@ -534,7 +534,7 @@ private fun SystemScreen(theme: OxideTheme, engineVersion: String) {
     PanelCard(theme) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Image(
-                painter = painterResource(id = R.mipmap.ic_launcher),
+                painter = painterResource(id = R.drawable.oxide_edge_os_logo),
                 contentDescription = "Oxide Edge OS Rust logo",
                 modifier = Modifier.size(58.dp),
                 contentScale = ContentScale.Fit
