@@ -125,3 +125,22 @@ pub extern "system" fn Java_com_eguideskos_app_RustBridge_nativeRename(mut env: 
     })();
     if result.is_ok() { 1 } else { 0 }
 }
+
+
+#[no_mangle]
+pub extern "system" fn Java_com_eguideskos_app_RustBridge_nativeListDirectory(mut env: JNIEnv<'_>, _class: JClass<'_>, root: JString<'_>, path: JString<'_>) -> jstring {
+    let result = (|| -> Result<String, String> {
+        let root = jstring_arg(&mut env, root)?;
+        let path = jstring_arg(&mut env, path)?;
+        if !path.is_empty() && !valid_relative_path(&path) { return Err("Invalid directory path".into()); }
+        let virtual_path = if path.is_empty() { "/".to_string() } else { format!("/{path}") };
+        let storage = storage_root(root)?;
+        storage.list_dir(&virtual_path, &Credentials::admin("oxide")).map(|items| {
+            items.into_iter().map(|item| {
+                let kind = match item.kind { EntryKind::Directory => "DIR", EntryKind::File => "FILE" };
+                format!("{}\\t{}\\t{}", kind, item.name, item.size)
+            }).collect::<Vec<_>>().join("\\n")
+        }).map_err(|e| e.to_string())
+    })();
+    result_string(&mut env, result.unwrap_or_else(|e| format!("ERROR\\t{e}")))
+}
