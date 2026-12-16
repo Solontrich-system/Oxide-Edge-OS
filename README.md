@@ -11,12 +11,13 @@ The Android app is the primary target.
 - Rust provides the native engine through JNI.
 - RustDeskFS manages the app-private workspace.
 - Room dependencies prepare the persistent SQLite data layer.
-- GitHub Actions builds an installable ARM64 debug APK.
+- GitHub Actions builds ARM64 debug and signed release APKs.
 
 Open the Android build workflow:
-https://github.com/Solontrich-system/egui-desk-os/actions/workflows/android.yml
+https://github.com/Solontrich-system/Oxide-Edge-OS/actions/workflows/android.yml
 
-Download the oxide-edge-os-android-arm64 artifact after a successful run.
+Download the `oxide-edge-os-android-arm64-debug` artifact for testing.
+Download the `oxide-edge-os-android-arm64-signed` artifact for installation.
 
 ## Current Android features
 
