@@ -106,6 +106,10 @@ private fun OxideEdgeOsApp(
         notice = if (listing.startsWith("ERROR")) listing else "Oxide Edge OS workspace refreshed"
     }
 
+    LaunchedEffect(Unit) {
+        refreshFiles()
+    }
+
     LaunchedEffect(section) {
         if (section == "Files") refreshFiles()
     }
