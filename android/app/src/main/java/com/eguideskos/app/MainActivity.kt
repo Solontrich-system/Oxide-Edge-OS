@@ -154,27 +154,6 @@ private fun OxideEdgeOsApp(
             }
         }
 
-        Row(
-            Modifier.fillMaxWidth().background(theme.panel).horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 9.dp),
-            horizontalArrangement = Arrangement.spacedBy(7.dp)
-        ) {
-            sections.forEachIndexed { index, item ->
-                val active = section == item
-                Surface(
-                    color = if (active) theme.selected else Color.Transparent,
-                    shape = RoundedCornerShape(10.dp),
-                    border = if (active) androidx.compose.foundation.BorderStroke(1.dp, theme.border) else null,
-                    modifier = Modifier.clickable { section = item }
-                ) {
-                    Row(Modifier.padding(horizontal = 11.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(sectionMarks[index], color = if (active) theme.accent else theme.muted, fontSize = 14.sp)
-                        Spacer(Modifier.width(6.dp))
-                        Text(item, color = if (active) Color.White else theme.muted, fontSize = 11.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium)
-                    }
-                }
-            }
-        }
-
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp)) {
             when (section) {
                 "Desktop" -> OxideDesktop(
@@ -233,15 +212,6 @@ private fun OxideEdgeOsApp(
             }
         }
 
-        Column(Modifier.fillMaxWidth().background(theme.panel).padding(horizontal = 14.dp, vertical = 9.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(6.dp).background(theme.accent, RoundedCornerShape(50)))
-                Spacer(Modifier.width(7.dp))
-                Text(notice, color = theme.muted, fontSize = 10.sp, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("RUST ENGINE", color = theme.accent, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-            }
-        }
-    }
 
     Row(
         Modifier.fillMaxWidth().background(theme.panel).padding(horizontal = 8.dp, vertical = 7.dp),
@@ -270,6 +240,17 @@ private fun OxideEdgeOsApp(
             }
         }
     }
+
+        Column(Modifier.fillMaxWidth().background(theme.panel).padding(horizontal = 14.dp, vertical = 9.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(6.dp).background(theme.accent, RoundedCornerShape(50)))
+                Spacer(Modifier.width(7.dp))
+                Text(notice, color = theme.muted, fontSize = 10.sp, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("RUST ENGINE", color = theme.accent, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            }
+        }
+    }
+
 }
 
 @Composable
