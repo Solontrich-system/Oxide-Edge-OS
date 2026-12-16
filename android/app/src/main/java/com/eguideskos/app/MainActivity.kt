@@ -55,7 +55,12 @@ private val sectionMarks = listOf("⌂", "▤", "▣", ">_", "▦", "⚙", "◈"
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val workspace = File(filesDir, "workspace").apply { mkdirs() }
+        val legacyWorkspace = File(filesDir, "workspace")
+        val workspace = File(filesDir, "oxide-edge-os")
+        if (!workspace.exists() && legacyWorkspace.exists()) {
+            legacyWorkspace.renameTo(workspace)
+        }
+        workspace.mkdirs()
         val prefs = getSharedPreferences("egui_desk_os", MODE_PRIVATE)
         val legacyPrefs = getSharedPreferences("cogdesk", MODE_PRIVATE)
         setContent {
@@ -484,8 +489,9 @@ private fun SettingsScreen(theme: OxideTheme, engineVersion: String, workspace: 
     PanelCard(theme) {
         InfoLine(theme, "Rust engine", engineVersion)
         InfoLine(theme, "Platform", "Android")
-        InfoLine(theme, "Filesystem", "RustDeskFS app workspace")
-        InfoLine(theme, "Workspace", workspace.absolutePath)
+        InfoLine(theme, "Filesystem", "CogFS · Oxide Edge OS")
+        InfoLine(theme, "Workspace", "Oxide Edge OS private workspace")
+        InfoLine(theme, "Workspace path", workspace.absolutePath)
         InfoLine(theme, "Appearance", "Use Themes to change the active palette")
     }
     Spacer(Modifier.height(10.dp))
