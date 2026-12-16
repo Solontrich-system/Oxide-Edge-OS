@@ -277,23 +277,40 @@ private fun OxideEdgeOsApp(
 
 @Composable
 private fun PageHeading(theme: OxideTheme, eyebrow: String, title: String, subtitle: String) {
-    Text(eyebrow, color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp)
-    Spacer(Modifier.height(5.dp))
-    Text(title, color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-    Spacer(Modifier.height(5.dp))
-    Text(subtitle, color = theme.muted, fontSize = 12.sp, lineHeight = 18.sp)
-    Spacer(Modifier.height(18.dp))
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = theme.panel,
+        shape = RoundedCornerShape(18.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, theme.border.copy(alpha = 0.75f))
+    ) {
+        Column(Modifier.padding(17.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(7.dp).background(theme.accent, RoundedCornerShape(50)))
+                Spacer(Modifier.width(8.dp))
+                Text(eyebrow.uppercase(), color = theme.accent, fontSize = 9.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
+            }
+            Spacer(Modifier.height(10.dp))
+            Text(title, color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Black, letterSpacing = (-0.4).sp)
+            Spacer(Modifier.height(6.dp))
+            Text(subtitle, color = theme.muted, fontSize = 12.sp, lineHeight = 18.sp)
+        }
+    }
+    Spacer(Modifier.height(16.dp))
 }
 
 @Composable
 private fun PanelCard(theme: OxideTheme, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(17.dp),
         colors = CardDefaults.cardColors(containerColor = theme.panel),
-        border = androidx.compose.foundation.BorderStroke(1.dp, theme.border.copy(alpha = 0.55f))
+        border = androidx.compose.foundation.BorderStroke(1.dp, theme.border.copy(alpha = 0.8f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
-        Column(Modifier.padding(16.dp), content = content)
+        Column {
+            Box(Modifier.fillMaxWidth().height(2.dp).background(theme.accent.copy(alpha = 0.72f)))
+            Column(Modifier.padding(16.dp), content = content)
+        }
     }
 }
 
