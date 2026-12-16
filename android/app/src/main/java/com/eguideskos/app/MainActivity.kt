@@ -538,6 +538,8 @@ private fun AppsScreen(theme: OxideTheme, onOpen: (String) -> Unit) {
     PageHeading(theme, "OXIDE EDGE OS / APPLICATIONS", "App launcher", "Open a workspace section.")
     listOf(
         Triple("Files", "Browse and create workspace files", "▤"),
+        Triple("Shared", "Android shared folders", "▣"),
+        Triple("Desktop", "Desktop workspace view", "▦"),
         Triple("Shell", "Egui Shell command workspace", ">_"),
         Triple("Storage", "Storage and integrity overview", "▦"),
         Triple("Settings", "System configuration", "⚙"),
