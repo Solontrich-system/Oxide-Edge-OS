@@ -189,7 +189,7 @@ private fun OxideEdgeOsApp(
                     onOpenFiles = { section = "Files"; refreshFiles() },
                     onOpenSettings = { section = "Settings" }
                 )
-                "Home" -> HomeScreen(theme, workspace, files.size, notice, onOpen = { section = it; if (it == "Files") refreshFiles() })
+                "Home" -> RustDashboardScreen(workspace, files.size, notice, onOpen = { section = it; if (it == "Files") refreshFiles() })
                 "Files" -> FilesScreen(
                     theme, files, currentDirectory, { target -> currentDirectory = target; selectedFile = "" }, newFile, { newFile = it }, {
                         val name = newFile.trim()
