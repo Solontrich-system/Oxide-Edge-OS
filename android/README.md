@@ -1,6 +1,6 @@
 # Android app
 
-Oxide Edge OS now has a Kotlin and Jetpack Compose Android shell with a Rust
+Oxide Edge OS has a Kotlin and Jetpack Compose Android shell with a Rust
 native engine. The first Android target is ARM64.
 
 ## Architecture
@@ -8,17 +8,20 @@ native engine. The first Android target is ARM64.
 - Kotlin and Jetpack Compose render the touch-first Android interface.
 - Rust exposes native engine calls through JNI.
 - RustDeskFS manages the app-private workspace.
-- GitHub Actions builds the ARM64 Rust library and debug APK.
+- GitHub Actions builds the ARM64 Rust library and APKs.
 - Room dependencies prepare the persistent SQLite data layer.
 
 ## Build
 
-Open the Android APK workflow in GitHub Actions. Download the
-egui-desk-os-android-arm64 artifact after a successful run.
+Open the Android APK workflow:
+https://github.com/Solontrich-system/Oxide-Edge-OS/actions/workflows/android.yml
+
+Download `oxide-edge-os-android-arm64-debug` for testing.
+Download `oxide-edge-os-android-arm64-signed` for installation.
 
 The APK installs as a normal Android app. It does not replace Android.
 The current file manager uses app-private storage. Shared storage access
-through Android's Storage Access Framework is a planned next step.
+through Android's Storage Access Framework remains in development.
 
 ## Local build requirements
 
