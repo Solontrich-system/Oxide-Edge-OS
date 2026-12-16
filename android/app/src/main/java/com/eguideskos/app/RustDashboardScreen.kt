@@ -41,7 +41,6 @@ private val RustTextMuted = Color(0xFFB6B9BC)
 
 @Composable
 fun RustDashboardScreen(
-    theme: OxideTheme,
     workspace: File,
     fileCount: Int,
     notice: String,
