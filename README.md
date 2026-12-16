@@ -9,8 +9,8 @@ The Android app is the primary target.
 
 - Compose provides the phone interface and touch navigation.
 - Rust provides the native engine through JNI.
-- RustDeskFS manages the app-private workspace.
-- Room dependencies prepare the persistent SQLite data layer.
+- CogFS manages the app-private workspace through SQLite metadata and Rust storage APIs.
+- CogFS owns the persistent SQLite metadata layer.
 - GitHub Actions builds an installable ARM64 debug APK.
 
 Open the Android build workflow:
@@ -22,11 +22,11 @@ Download the oxide-edge-os-android-arm64 artifact after a successful run.
 
 - Touch-friendly Home, Files, Apps, and Settings sections.
 - Rust engine status displayed inside the Android interface.
-- Native RustDeskFS file listing and file creation.
+- Native CogFS-backed file listing and file creation.
 - App-private workspace storage.
 - ARM64 Android APK build pipeline.
 
-## Planned next features
+## Integration status\n\n- CogFS is pinned to a reviewed Cogdesk OS commit.\n- Android JNI now routes workspace listing and file creation through CogFS.\n- CogFS stores namespace metadata in SQLite and payloads in app-private objects.\n- Existing app-private workspace files remain separate from CogFS until migration tools are added.\n- Android shared-storage access still requires Storage Access Framework integration.\n\n## Planned next features
 
 1. Add Android Storage Access Framework support for shared folders.
 2. Add Room entities and DAOs for persistent settings and app metadata.
