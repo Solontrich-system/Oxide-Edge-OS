@@ -593,30 +593,102 @@ private fun SystemScreen(theme: OxideTheme, engineVersion: String) {
 
 @Composable
 private fun ThemesScreen(theme: OxideTheme, selected: Int, onSelect: (Int) -> Unit) {
-    PageHeading(theme, "PERSONALIZATION / THEMES", "Theme manager", "Choose an Oxide Edge OS appearance.")
-    Text("ACTIVE THEME: ${theme.name.uppercase()}", color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
-    Spacer(Modifier.height(10.dp))
-    palettes.forEachIndexed { index, palette ->
-        PanelCard(theme, Modifier.clickable { onSelect(index) }) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(palette.name, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                    Text(when (palette.name) {
-                        "Rustio" -> "Graphite, copper and warm amber"
-                        "Midnight" -> "Deep navy with electric blue"
-                        "Forest" -> "Dark evergreen with mint"
-                        else -> "Charcoal with soft violet"
-                    }, color = theme.muted, fontSize = 11.sp)
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    listOf(palette.bg, palette.panel, palette.accent, palette.muted).forEach { swatch ->
-                        Box(Modifier.size(17.dp).background(swatch, RoundedCornerShape(5.dp)))
-                    }
-                }
-                Spacer(Modifier.width(9.dp))
-                Text(if (selected == index) "●" else "○", color = palette.accent, fontSize = 18.sp)
+    var tab by remember { mutableStateOf("Themes") }
+    var accent by remember { mutableStateOf("Rust Orange") }
+    var wallpaper by remember { mutableStateOf("Rust Mountains") }
+    var font by remember { mutableStateOf("Modern") }
+    val tabs = listOf("Themes", "Customise", "Wallpaper", "Fonts")
+    PageHeading(theme, "PERSONALIZATION / APPEARANCE", "Theme Manager", "Make Oxide Edge OS feel like your own.")
+    Row(Modifier.fillMaxWidth().background(theme.panel, RoundedCornerShape(14.dp)).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+        tabs.forEach { item ->
+            val active = tab == item
+            Box(Modifier.weight(1f).background(if (active) theme.selected else Color.Transparent, RoundedCornerShape(10.dp)).clickable { tab = item }.padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
+                Text(item, color = if (active) theme.accent else theme.muted, fontSize = 10.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium)
             }
         }
-        Spacer(Modifier.height(8.dp))
     }
+    Spacer(Modifier.height(16.dp))
+    when (tab) {
+        "Themes" -> {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("INSTALLED THEMES", color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.2.sp)
+                Spacer(Modifier.weight(1f))
+                Text("1 ACTIVE", color = theme.muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.height(10.dp))
+            PanelCard(theme) {
+                Box(Modifier.fillMaxWidth().height(150.dp).background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF54260F), Color(0xFF171D24), Color(0xFF080B0F))), RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("⚙ R", color = theme.accent, fontSize = 48.sp, fontWeight = FontWeight.Black)
+                        Text("OXIDE EDGE OS", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+                        Text("RUST DARK EDITION", color = theme.muted, fontSize = 9.sp, letterSpacing = 1.5.sp)
+                    }
+                }
+                Spacer(Modifier.height(13.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Rust Dark", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Text("Graphite • Copper • Industrial", color = theme.muted, fontSize = 11.sp)
+                    }
+                    Surface(color = theme.selected, shape = RoundedCornerShape(50), border = androidx.compose.foundation.BorderStroke(1.dp, theme.border)) {
+                        Text("ACTIVE", Modifier.padding(horizontal = 12.dp, vertical = 7.dp), color = theme.accent, fontSize = 9.sp, fontWeight = FontWeight.Black)
+                    }
+                }
+                Spacer(Modifier.height(13.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(theme.bg, theme.panel, theme.panelAlt, theme.accent).forEach { color -> Box(Modifier.weight(1f).height(9.dp).background(color, RoundedCornerShape(8.dp))) }
+                }
+            }
+            Spacer(Modifier.height(13.dp))
+            PanelCard(theme) {
+                Text("THEME DETAILS", color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.2.sp)
+                Spacer(Modifier.height(8.dp))
+                InfoLine(theme, "Style", "Dark")
+                InfoLine(theme, "Accent colour", accent)
+                InfoLine(theme, "Wallpaper", wallpaper)
+                InfoLine(theme, "Icons", "Rust Custom")
+                InfoLine(theme, "Interface", "Oxide Material")
+            }
+        }
+        "Customise" -> PanelCard(theme) {
+            Text("ACCENT COLOUR", color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.Black)
+            listOf("Rust Orange", "Copper", "Amber").forEach { name ->
+                Row(Modifier.fillMaxWidth().clickable { accent = name }.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(24.dp).background(when (name) { "Copper" -> Color(0xFFC8753D); "Amber" -> Color(0xFFFFA726); else -> Color(0xFFFF6A00) }, RoundedCornerShape(50)))
+                    Spacer(Modifier.width(12.dp))
+                    Text(name, color = Color.White, modifier = Modifier.weight(1f), fontSize = 13.sp)
+                    Text(if (accent == name) "✓" else "○", color = theme.accent, fontSize = 18.sp)
+                }
+            }
+            HorizontalDivider(color = theme.border)
+            InfoLine(theme, "Panel style", "Layered graphite")
+            InfoLine(theme, "Navigation", "Bottom taskbar")
+            InfoLine(theme, "Corners", "Rounded")
+        }
+        "Wallpaper" -> PanelCard(theme) {
+            Text("RUST WALLPAPERS", color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.Black)
+            listOf("Rust Mountains", "Dark Forge", "Copper Horizon").forEachIndexed { index, name ->
+                Box(Modifier.fillMaxWidth().padding(top = 10.dp).height(88.dp).background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(if (index == 1) Color(0xFF44210F) else Color(0xFF8A431C), Color(0xFF151A20), Color(0xFF080B0F))), RoundedCornerShape(12.dp)).clickable { wallpaper = name }.padding(12.dp), contentAlignment = Alignment.BottomStart) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(name, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        if (wallpaper == name) Text("SELECTED ✓", color = theme.accent, fontSize = 9.sp, fontWeight = FontWeight.Black)
+                    }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Text("Wallpaper previews are shown here. Device wallpaper control needs Android integration.", color = theme.muted, fontSize = 10.sp, lineHeight = 15.sp)
+        }
+        "Fonts" -> PanelCard(theme) {
+            Text("FONT STYLE", color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.Black)
+            listOf("Modern", "Compact", "Classic").forEach { name ->
+                Row(Modifier.fillMaxWidth().clickable { font = name }.padding(vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) { Text(name, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold); Text("Oxide Edge OS • Aa 123", color = theme.muted, fontSize = 11.sp) }
+                    Text(if (font == name) "✓" else "○", color = theme.accent, fontSize = 18.sp)
+                }
+                HorizontalDivider(color = theme.border.copy(alpha = 0.5f))
+            }
+        }
+    }
+    Spacer(Modifier.height(12.dp))
+    Text("One Rust theme controls every page and the bottom taskbar.", color = theme.muted, fontSize = 10.sp)
 }
