@@ -9,8 +9,8 @@ The Android app is the primary target.
 
 - Compose provides the phone interface and touch navigation.
 - Rust provides the native engine through JNI.
-- RustDeskFS manages the app-private workspace.
-- Room dependencies prepare the persistent SQLite data layer.
+- OxideFS manages app-private workspace storage.
+- OxideFS uses rust-vfs 0.13 with the PhysicalFS backend.
 - GitHub Actions builds ARM64 debug and signed release APKs.
 
 Open the Android build workflow:
@@ -23,8 +23,8 @@ Download the `oxide-edge-os-android-arm64-signed` artifact for installation.
 
 - Touch-friendly Home, Files, Apps, and Settings sections.
 - Rust engine status displayed inside the Android interface.
-- Native RustDeskFS file listing and file creation.
-- App-private workspace storage.
+- Native OxideFS file listing and file creation.
+- Confined virtual paths backed by app-private storage.
 - ARM64 Android APK build pipeline.
 
 ## Planned next features
@@ -38,9 +38,8 @@ Download the `oxide-edge-os-android-arm64-signed` artifact for installation.
 
 ## Project structure
 
-- src/ contains the Rust engine and RustDeskFS.
+- src/ contains the Rust engine and OxideFS implementation.
 - android/ contains the Kotlin and Jetpack Compose application.
-- kernel/ retains the earlier experimental PC UEFI prototype.
 - .github/workflows/android.yml builds the Android APK.
 
 ## Platform note
