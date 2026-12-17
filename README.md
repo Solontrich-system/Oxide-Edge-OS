@@ -3,22 +3,6 @@
 Oxide Edge OS is a touch-first Android desktop environment project.
 It combines a Kotlin and Jetpack Compose shell with a Rust engine.
 
-## Rust system information dashboard
-
-A standalone desktop mockup is available in `examples/system_info.rs`.
-It uses Rust and egui. It displays host OS, architecture, CPU threads,
-memory readings, uptime, and Oxide Edge OS component status.
-
-Run it from the repository root:
-
-```bash
-cargo run --example system_info
-```
-
-Memory and uptime readings use `/proc` when the host exposes those files.
-Other platform values show as unavailable when the host blocks access.
-The OxideFS and service statuses describe the current project roadmap.
-
 ## Android app
 
 The Android app is the primary target.
@@ -37,16 +21,20 @@ Download the `oxide-edge-os-android-arm64-signed` artifact for installation.
 
 ## Current Android features
 
-- Touch-friendly Home, Files, Apps, and Settings sections.
-- Rust engine status displayed inside the Android interface.
+- Touch-friendly Home, Files, Apps, Settings, System, and Themes sections.
+- Live system information for RAM, app storage, CPU cores, and uptime.
+- Device model, Android release, SDK, and CPU architecture details.
+- Rust engine status and OxideFS runtime information.
 - Native OxideFS file listing and file creation.
 - Confined virtual paths backed by app-private storage.
 - ARM64 Android APK build pipeline.
 
+The System screen refreshes hardware and storage readings every five seconds.
+Storage figures describe the app-private volume, not all device storage.
+
 ## Project structure
 
 - src/ contains the Rust engine and OxideFS implementation.
-- examples/ contains the standalone Rust system information dashboard.
 - android/ contains the Kotlin and Jetpack Compose application.
 - .github/workflows/android.yml builds the Android APK.
 
