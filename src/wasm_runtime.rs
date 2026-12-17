@@ -284,7 +284,7 @@ impl WasmRuntime {
         let file = File::open(path)
             .map_err(|error| format!("Unable to open WASM application: {error}"))?;
         let mut bytes = Vec::new();
-        file.take(self.config.max_module_bytes as u64 + 1)
+        file.take((self.config.max_module_bytes as u64).saturating_add(1))
             .read_to_end(&mut bytes)
             .map_err(|error| format!("Unable to read WASM application: {error}"))?;
         self.check_module_size(&bytes)?;
