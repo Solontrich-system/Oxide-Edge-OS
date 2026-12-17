@@ -51,6 +51,6 @@ pub extern "system" fn Java_com_eguideskos_app_RustBridge_nativeSystemInfo(
     let abi = read(&mut env, abi);
     let package = read(&mut env, package);
     let workspace = read(&mut env, workspace);
-    let info = crate::system_info::SystemInfo::collect(std::path::Path::new(&workspace));
+    let info = crate::systeminfo::SystemInfo::collect(std::path::Path::new(&workspace));
     result_string(&mut env, info.to_wire(&device, &android, &sdk, &abi, &package, &workspace))
 }
