@@ -43,15 +43,6 @@ Download the `oxide-edge-os-android-arm64-signed` artifact for installation.
 - Confined virtual paths backed by app-private storage.
 - ARM64 Android APK build pipeline.
 
-## Planned next features
-
-1. Add Android Storage Access Framework support for shared folders.
-2. Add Room entities and DAOs for persistent settings and app metadata.
-3. Add a touch text editor and terminal interface.
-4. Add draggable desktop windows and a taskbar layout.
-5. Add a Rust GPU renderer using wgpu for advanced desktop effects.
-6. Add Vulkan-first rendering with hardware checks and OpenGL ES fallback.
-
 ## Project structure
 
 - src/ contains the Rust engine and OxideFS implementation.
