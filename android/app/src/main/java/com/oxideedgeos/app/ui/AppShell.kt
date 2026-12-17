@@ -20,7 +20,6 @@ import androidx.compose.ui.unit.sp
 import java.io.File
 
 private val sections = listOf("Home", "Files", "Shell", "Storage", "Settings", "Apps", "System", "Themes")
-private val sectionMarks = listOf("⌂", "▤", ">_", "▦", "⚙", "◈", "ⓘ", "◐")
 
 @Composable
 fun OxideEdgeOsApp(
@@ -33,7 +32,7 @@ fun OxideEdgeOsApp(
     val context = LocalContext.current
     val notificationCenter = remember(context) { OxideNotifications(context) }
     val preferences = remember(context) { OxidePreferences(context) }
-    
+
     var section by remember { mutableStateOf("Home") }
     LaunchedEffect(section) {
         val opened = runCatching { RustBridge.nativeOpenWindow(section, section, 0, 0, 900, 650) }.getOrDefault(false)
@@ -51,13 +50,8 @@ fun OxideEdgeOsApp(
         notice = if (listing.startsWith("ERROR")) listing else "Oxide Edge OS workspace refreshed"
     }
 
-    LaunchedEffect(Unit) {
-        refreshFiles()
-    }
-
-    LaunchedEffect(section) {
-        if (section == "Files") refreshFiles()
-    }
+    LaunchedEffect(Unit) { refreshFiles() }
+    LaunchedEffect(section) { if (section == "Files") refreshFiles() }
 
     Column(Modifier.fillMaxSize().background(theme.bg)) {
         Column(Modifier.fillMaxWidth().background(theme.panel).padding(horizontal = 18.dp, vertical = 14.dp)) {
@@ -74,7 +68,7 @@ fun OxideEdgeOsApp(
                     Text("BUILT BY SOLONTRICH", color = theme.muted, fontSize = 9.sp, letterSpacing = 1.4.sp)
                 }
                 Surface(color = theme.selected, shape = RoundedCornerShape(50), border = androidx.compose.foundation.BorderStroke(1.dp, theme.border)) {
-                    Text("ANDROID", Modifier.padding(horizontal = 11.dp, vertical = 7.dp), color = theme.accent, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                    Text("RUSTIO", Modifier.padding(horizontal = 11.dp, vertical = 7.dp), color = theme.accent, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                 }
             }
             Spacer(Modifier.height(12.dp))
@@ -83,7 +77,7 @@ fun OxideEdgeOsApp(
                 Spacer(Modifier.width(7.dp))
                 Text("OXIDE EDGE OS WORKSPACE", color = theme.muted, fontSize = 10.sp, letterSpacing = 1.3.sp)
                 Spacer(Modifier.weight(1f))
-                Text(sections.getOrElse(sections.indexOf(section)) { "HOME" }.uppercase(), color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text(section.uppercase(), color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
             }
         }
 
@@ -91,16 +85,16 @@ fun OxideEdgeOsApp(
             Modifier.fillMaxWidth().background(theme.panel).horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 9.dp),
             horizontalArrangement = Arrangement.spacedBy(7.dp)
         ) {
-            sections.forEachIndexed { index, item ->
+            sections.forEach { item ->
                 val active = section == item
                 Surface(
                     color = if (active) theme.selected else Color.Transparent,
                     shape = RoundedCornerShape(10.dp),
-                    border = if (active) androidx.compose.foundation.BorderStroke(1.dp, theme.border) else null,
+                    border = if (active) androidx.compose.foundation.BorderStroke(1.dp, theme.accent.copy(alpha = 0.7f)) else null,
                     modifier = Modifier.clickable { section = item }
                 ) {
                     Row(Modifier.padding(horizontal = 11.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(sectionMarks[index], color = if (active) theme.accent else theme.muted, fontSize = 14.sp)
+                        OxideIcon(item, theme, size = 17.dp)
                         Spacer(Modifier.width(6.dp))
                         Text(item, color = if (active) Color.White else theme.muted, fontSize = 11.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium)
                     }
@@ -138,4 +132,3 @@ fun OxideEdgeOsApp(
         }
     }
 }
-
