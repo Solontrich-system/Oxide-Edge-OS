@@ -22,6 +22,8 @@ class MainActivity : ComponentActivity() {
         }
         val prefs = getSharedPreferences("oxide_edge_os", MODE_PRIVATE)
         prefs.edit().putInt("theme", 0).apply()
+        val themeSettingsPath = File(filesDir, "oxide-settings.conf").absolutePath
+        runCatching { RustBridge.nativeSetTheme(themeSettingsPath, "Rustio") }
         setContent {
             val theme = palettes.first()
             SideEffect {
@@ -41,7 +43,10 @@ class MainActivity : ComponentActivity() {
                     engineVersion = runCatching { RustBridge.nativeVersion() }.getOrDefault("Rust engine unavailable"),
                     theme = theme,
                     themeIndex = 0,
-                    onThemeChange = { prefs.edit().putInt("theme", 0).apply() }
+                    onThemeChange = {
+                        prefs.edit().putInt("theme", 0).apply()
+                        runCatching { RustBridge.nativeSetTheme(themeSettingsPath, "Rustio") }
+                    }
                 )
             }
         }
