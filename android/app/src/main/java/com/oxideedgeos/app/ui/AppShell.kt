@@ -38,6 +38,7 @@ fun OxideEdgeOsApp(
     val preferences = remember(context) { OxidePreferences(context) }
 
     var section by remember { mutableStateOf("Home") }
+    var moreExpanded by remember { mutableStateOf(false) }
     LaunchedEffect(section) {
         val opened = runCatching { RustBridge.nativeOpenWindow(section, section, 0, 0, 900, 650) }.getOrDefault(false)
         if (!opened) runCatching { RustBridge.nativeWindowAction(section, "focus", 900, 650) }
@@ -105,15 +106,30 @@ fun OxideEdgeOsApp(
                 bottomSections.forEach { item ->
                     val destination = if (item == "More") "Storage" else item
                     val active = section == destination || (item == "More" && section in listOf("Storage", "Settings", "System", "Themes"))
-                    Column(
-                        Modifier.weight(1f).clickable { section = destination },
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Box(Modifier.width(42.dp).height(3.dp).background(if (active) theme.accent else Color.Transparent, RoundedCornerShape(50)))
-                        Spacer(Modifier.height(6.dp))
-                        OxideIcon(item, theme, size = 23.dp)
-                        Spacer(Modifier.height(3.dp))
-                        Text(item, color = if (active) Color.White else theme.muted, fontSize = 10.sp, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal)
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                        Column(
+                            Modifier.clickable {
+                                if (item == "More") moreExpanded = true else section = destination
+                            },
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Box(Modifier.width(42.dp).height(3.dp).background(if (active) theme.accent else Color.Transparent, RoundedCornerShape(50)))
+                            Spacer(Modifier.height(6.dp))
+                            OxideIcon(item, theme, size = 23.dp)
+                            Spacer(Modifier.height(3.dp))
+                            Text(item, color = if (active) Color.White else theme.muted, fontSize = 10.sp, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal)
+                        }
+                        if (item == "More") {
+                            DropdownMenu(expanded = moreExpanded, onDismissRequest = { moreExpanded = false }) {
+                                listOf("Storage", "Settings", "System", "Themes").forEach { target ->
+                                    DropdownMenuItem(
+                                        text = { Text(target) },
+                                        leadingIcon = { OxideIcon(target, theme) },
+                                        onClick = { section = target; moreExpanded = false }
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
