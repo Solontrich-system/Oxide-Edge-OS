@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.*
 import java.io.File
 
 @Composable
-private fun ThemesScreen(theme: OxideTheme, selected: Int, onSelect: (Int) -> Unit) {
+fun ThemesScreen(theme: OxideTheme, selected: Int, onSelect: (Int) -> Unit) {
     PageHeading(theme, "PERSONALIZATION / THEMES", "Theme manager", "Choose an Oxide Edge OS appearance.")
     Text("ACTIVE THEME: ${theme.name.uppercase()}", color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
     Spacer(Modifier.height(10.dp))
