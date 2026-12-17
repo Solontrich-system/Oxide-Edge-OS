@@ -1,6 +1,9 @@
 package com.oxideedgeos.app
 
 import android.os.Bundle
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
@@ -29,6 +32,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val workspace = File(filesDir, "workspace").apply { mkdirs() }
+        OxideNotifications(this).createChannel()
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 4101)
+        }
         val prefs = getSharedPreferences("oxide_edge_os", MODE_PRIVATE)
         val legacyPrefs = getSharedPreferences("cogdesk", MODE_PRIVATE)
         setContent {

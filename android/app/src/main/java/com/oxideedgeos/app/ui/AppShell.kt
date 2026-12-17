@@ -11,6 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -29,7 +30,12 @@ fun OxideEdgeOsApp(
     themeIndex: Int,
     onThemeChange: (Int) -> Unit
 ) {
+    val context = LocalContext.current
+    val notificationCenter = remember(context) { OxideNotifications(context) }
+    val preferences = remember(context) { OxidePreferences(context) }
+    val windowManager = remember { OxideWindowManager() }
     var section by remember { mutableStateOf("Home") }
+    LaunchedEffect(section) { windowManager.open(section, section) }
     var files by remember { mutableStateOf(emptyList<String>()) }
     var newFile by remember { mutableStateOf("") }
     var notice by remember { mutableStateOf("Oxide Edge OS workspace ready") }
@@ -107,6 +113,7 @@ fun OxideEdgeOsApp(
                     if (name.isNotEmpty() && runCatching { RustBridge.nativeCreateFile(workspace.absolutePath, name) }.getOrDefault(false)) {
                         newFile = ""
                         refreshFiles()
+                        if (preferences.notificationsEnabled) notificationCenter.post(1001, "File created", name)
                     } else notice = "File creation failed. Check the file name."
                 }, notice)
                 "Shell" -> ShellScreen(theme)
