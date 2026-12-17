@@ -1,8 +1,23 @@
-use jni::{objects::{JClass, JString}, sys::{jboolean, jstring}, JNIEnv};
-use crate::filemanager::FileManager;
+use jni::{objects::{JClass, JString}, sys::{jboolean, jlong, jstring}, JNIEnv};
+use std::sync::{Mutex, OnceLock};
+use crate::{filemanager::FileManager, apps::{AppInfo, AppManager, AppOperation, AppState}, windowmanager::{Position, Size, WindowManager}, notifications::{NotificationCenter, NotificationLevel}};
 
+static APP_MANAGER: OnceLock<Mutex<AppManager>> = OnceLock::new();
+static WINDOW_MANAGER: OnceLock<Mutex<WindowManager>> = OnceLock::new();
+static NOTIFICATION_CENTER: OnceLock<Mutex<NotificationCenter>> = OnceLock::new();
+
+fn apps() -> &'static Mutex<AppManager> { APP_MANAGER.get_or_init(|| Mutex::new(AppManager::new())) }
+fn windows() -> &'static Mutex<WindowManager> { WINDOW_MANAGER.get_or_init(|| Mutex::new(WindowManager::new())) }
+fn notifications() -> &'static Mutex<NotificationCenter> { NOTIFICATION_CENTER.get_or_init(|| Mutex::new(NotificationCenter::new())) }
+
+fn read_java_string(env: &mut JNIEnv<'_>, value: JString<'_>) -> Option<String> {
+    env.get_string(&value).ok().map(Into::into)
+}
 fn result_string(env: &mut JNIEnv<'_>, value: String) -> jstring {
     env.new_string(value).map(|s| s.into_raw()).unwrap_or(std::ptr::null_mut())
+}
+fn wire_field(value: &str) -> String {
+    value.replace('\\', "\\\\").replace('\t', " ").replace('\n', " ").replace('\r', " ")
 }
 
 #[no_mangle]
@@ -12,39 +27,147 @@ pub extern "system" fn Java_com_oxideedgeos_app_RustBridge_nativeVersion(mut env
 
 #[no_mangle]
 pub extern "system" fn Java_com_oxideedgeos_app_RustBridge_nativeListFiles(mut env: JNIEnv<'_>, _class: JClass<'_>, root: JString<'_>) -> jstring {
-    let root: String = match env.get_string(&root) { Ok(v) => v.into(), Err(_) => return result_string(&mut env, "ERROR\tInvalid storage path".into()) };
+    let root = match read_java_string(&mut env, root) { Some(v) => v, None => return result_string(&mut env, "ERROR\tInvalid storage path".into()) };
     let result = FileManager::open(root).and_then(|manager| manager.list_wire(""));
     result_string(&mut env, result.unwrap_or_else(|e| format!("ERROR\t{e}")))
 }
 
 #[no_mangle]
 pub extern "system" fn Java_com_oxideedgeos_app_RustBridge_nativeCreateFile(mut env: JNIEnv<'_>, _class: JClass<'_>, root: JString<'_>, name: JString<'_>) -> jboolean {
-    let root: String = match env.get_string(&root) { Ok(v) => v.into(), Err(_) => return 0 };
-    let name: String = match env.get_string(&name) { Ok(v) => v.into(), Err(_) => return 0 };
+    let root = match read_java_string(&mut env, root) { Some(v) => v, None => return 0 };
+    let name = match read_java_string(&mut env, name) { Some(v) => v, None => return 0 };
     if name.trim().is_empty() || name.contains('/') || name.contains('\\') || name == "." || name == ".." { return 0; }
     match FileManager::open(root).and_then(|manager| manager.create_file(name)) { Ok(()) => 1, Err(_) => 0 }
 }
 
 #[no_mangle]
 pub extern "system" fn Java_com_oxideedgeos_app_RustBridge_nativeSystemInfo(
-    mut env: JNIEnv<'_>,
-    _class: JClass<'_>,
-    device: JString<'_>,
-    android: JString<'_>,
-    sdk: JString<'_>,
-    abi: JString<'_>,
-    package: JString<'_>,
-    workspace: JString<'_>,
+    mut env: JNIEnv<'_>, _class: JClass<'_>, device: JString<'_>, android: JString<'_>,
+    sdk: JString<'_>, abi: JString<'_>, package: JString<'_>, workspace: JString<'_>,
 ) -> jstring {
-    let read = |env: &mut JNIEnv<'_>, value: JString<'_>| -> String {
-        env.get_string(&value).map(|v| v.into()).unwrap_or_default()
-    };
-    let device = read(&mut env, device);
-    let android = read(&mut env, android);
-    let sdk = read(&mut env, sdk);
-    let abi = read(&mut env, abi);
-    let package = read(&mut env, package);
-    let workspace = read(&mut env, workspace);
+    let device = read_java_string(&mut env, device).unwrap_or_default();
+    let android = read_java_string(&mut env, android).unwrap_or_default();
+    let sdk = read_java_string(&mut env, sdk).unwrap_or_default();
+    let abi = read_java_string(&mut env, abi).unwrap_or_default();
+    let package = read_java_string(&mut env, package).unwrap_or_default();
+    let workspace = read_java_string(&mut env, workspace).unwrap_or_default();
     let info = crate::systeminfo::SystemInfo::collect(std::path::Path::new(&workspace));
     result_string(&mut env, info.to_wire(&device, &android, &sdk, &abi, &package, &workspace))
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_oxideedgeos_app_RustBridge_nativeRegisterApp(
+    mut env: JNIEnv<'_>, _class: JClass<'_>, id: JString<'_>, name: JString<'_>,
+    package: JString<'_>, installed: jboolean, system_app: jboolean,
+) -> jboolean {
+    let id = match read_java_string(&mut env, id) { Some(v) => v, None => return 0 };
+    let name = match read_java_string(&mut env, name) { Some(v) => v, None => return 0 };
+    let package = read_java_string(&mut env, package).unwrap_or_default();
+    let mut app = AppInfo::new(id, name);
+    app.package_name = if package.is_empty() { None } else { Some(package) };
+    app.state = if installed != 0 { AppState::Installed } else { AppState::Available };
+    app.system_app = system_app != 0;
+    apps().lock().map_err(|_| ()).and_then(|mut manager| manager.register(app).map_err(|_| ())).map(|_| 1).unwrap_or(0)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_oxideedgeos_app_RustBridge_nativeRequestAppOperation(
+    mut env: JNIEnv<'_>, _class: JClass<'_>, id: JString<'_>, operation: JString<'_>,
+) -> jboolean {
+    let id = match read_java_string(&mut env, id) { Some(v) => v, None => return 0 };
+    let operation = match read_java_string(&mut env, operation).as_deref() {
+        Some("install") => AppOperation::Install, Some("launch") => AppOperation::Launch,
+        Some("stop") => AppOperation::Stop, Some("disable") => AppOperation::Disable,
+        Some("enable") => AppOperation::Enable, Some("uninstall") => AppOperation::Uninstall,
+        _ => return 0,
+    };
+    apps().lock().map(|mut manager| manager.request(&id, operation).is_ok()).unwrap_or(false) as jboolean
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_oxideedgeos_app_RustBridge_nativeListApps(mut env: JNIEnv<'_>, _class: JClass<'_>) -> jstring {
+    let output = apps().lock().map(|manager| manager.list().into_iter().map(|app| format!("{}\\t{}\\t{}\\t{}", wire_field(&app.id), wire_field(&app.name), app.state.as_str(), wire_field(app.package_name.as_deref().unwrap_or("")))).collect::<Vec<_>>().join("\n")).unwrap_or_default();
+    result_string(&mut env, output)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_oxideedgeos_app_RustBridge_nativeLoadSettings(mut env: JNIEnv<'_>, _class: JClass<'_>, path: JString<'_>) -> jstring {
+    let path = match read_java_string(&mut env, path) { Some(v) => v, None => return result_string(&mut env, String::new()) };
+    let output = crate::settings::Settings::open(path).map(|settings| settings.iter().map(|(k,v)| format!("{}\\t{}", wire_field(k), wire_field(v))).collect::<Vec<_>>().join("\n")).unwrap_or_default();
+    result_string(&mut env, output)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_oxideedgeos_app_RustBridge_nativeSetSetting(
+    mut env: JNIEnv<'_>, _class: JClass<'_>, path: JString<'_>, key: JString<'_>, value: JString<'_>,
+) -> jboolean {
+    let path = match read_java_string(&mut env, path) { Some(v) => v, None => return 0 };
+    let key = match read_java_string(&mut env, key) { Some(v) => v, None => return 0 };
+    let value = match read_java_string(&mut env, value) { Some(v) => v, None => return 0 };
+    let result = crate::settings::Settings::open(path).and_then(|mut settings| { settings.set(key, value)?; settings.save() });
+    result.is_ok() as jboolean
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_oxideedgeos_app_RustBridge_nativeOpenWindow(
+    mut env: JNIEnv<'_>, _class: JClass<'_>, id: JString<'_>, title: JString<'_>,
+    x: i32, y: i32, width: i32, height: i32,
+) -> jboolean {
+    let id = match read_java_string(&mut env, id) { Some(v) => v, None => return 0 };
+    let title = match read_java_string(&mut env, title) { Some(v) => v, None => return 0 };
+    if width <= 0 || height <= 0 { return 0; }
+    windows().lock().map(|mut manager| manager.open(id, title, Position { x, y }, Size { width: width as u32, height: height as u32 }).is_ok()).unwrap_or(false) as jboolean
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_oxideedgeos_app_RustBridge_nativeWindowAction(
+    mut env: JNIEnv<'_>, _class: JClass<'_>, id: JString<'_>, action: JString<'_>, width: i32, height: i32,
+) -> jboolean {
+    let id = match read_java_string(&mut env, id) { Some(v) => v, None => return 0 };
+    let action = match read_java_string(&mut env, action) { Some(v) => v, None => return 0 };
+    let Ok(mut manager) = windows().lock() else { return 0 };
+    let result = match action.as_str() {
+        "focus" => manager.focus(&id),
+        "minimize" => manager.minimize(&id),
+        "maximize" if width > 0 && height > 0 => manager.maximize(&id, Size { width: width as u32, height: height as u32 }),
+        "restore" => manager.restore(&id),
+        "close" => manager.close(&id).map(|_| ()),
+        _ => return 0,
+    };
+    result.is_ok() as jboolean
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_oxideedgeos_app_RustBridge_nativeListWindows(mut env: JNIEnv<'_>, _class: JClass<'_>) -> jstring {
+    let output = windows().lock().map(|manager| manager.list().iter().map(|w| format!("{}\\t{}\\t{}\\t{}\\t{}\\t{}", wire_field(&w.id), wire_field(&w.title), w.position.x, w.position.y, w.size.width, w.size.height)).collect::<Vec<_>>().join("\n")).unwrap_or_default();
+    result_string(&mut env, output)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_oxideedgeos_app_RustBridge_nativePushNotification(
+    mut env: JNIEnv<'_>, _class: JClass<'_>, title: JString<'_>, message: JString<'_>, level: JString<'_>,
+) -> jlong {
+    let title = match read_java_string(&mut env, title) { Some(v) => v, None => return -1 };
+    let message = read_java_string(&mut env, message).unwrap_or_default();
+    let level = match read_java_string(&mut env, level).as_deref() {
+        Some("success") => NotificationLevel::Success, Some("warning") => NotificationLevel::Warning,
+        Some("error") => NotificationLevel::Error, _ => NotificationLevel::Info,
+    };
+    notifications().lock().map(|mut center| center.push(title, message, level).map(|id| id as jlong).unwrap_or(-1)).unwrap_or(-1)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_oxideedgeos_app_RustBridge_nativeListNotifications(mut env: JNIEnv<'_>, _class: JClass<'_>) -> jstring {
+    let output = notifications().lock().map(|center| center.list().map(|n| format!("{}\\t{}\\t{}\\t{}\\t{}\\t{}", n.id, wire_field(&n.title), wire_field(&n.message), n.level.as_str(), n.created_at, n.read)).collect::<Vec<_>>().join("\n")).unwrap_or_default();
+    result_string(&mut env, output)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_oxideedgeos_app_RustBridge_nativeMarkNotificationRead(_env: JNIEnv<'_>, _class: JClass<'_>, id: jlong) -> jboolean {
+    notifications().lock().map(|mut center| center.mark_read(id as u64).is_ok()).unwrap_or(false) as jboolean
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_oxideedgeos_app_RustBridge_nativeDismissNotification(_env: JNIEnv<'_>, _class: JClass<'_>, id: jlong) -> jboolean {
+    notifications().lock().map(|mut center| center.dismiss(id as u64).is_ok()).unwrap_or(false) as jboolean
 }
