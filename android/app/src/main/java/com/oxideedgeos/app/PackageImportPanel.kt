@@ -51,11 +51,11 @@ fun PackageImportPanel(
                     runCatching {
                         val staged = copyPackageTree(context, uri)
                         val response = RustBridge.nativeInspectOxidePackage(staged.absolutePath)
-                        if (!response.startsWith("OK\\t")) {
+                        if (!response.startsWith("OK\t")) {
                             staged.deleteRecursively()
-                            error(response.substringAfter('\\t', "Package inspection failed"))
+                            error(response.substringAfter('\t', "Package inspection failed"))
                         }
-                        val fields = response.split('\\t')
+                        val fields = response.split('\t')
                         check(fields.size >= 5) { "Invalid package inspection response" }
                         OxidePackagePreview(
                             fields[1], fields[2], fields[3],
@@ -154,13 +154,13 @@ fun PackageImportPanel(
                                 )
                             }
                             busy = false
-                            if (response.startsWith("OK\\t")) {
+                            if (response.startsWith("OK\t")) {
                                 selected.stagedDirectory.deleteRecursively()
                                 preview = null
                                 message = "Package installed: ${selected.id}"
                                 onInstalled()
                             } else {
-                                message = response.substringAfter('\\t', "Installation failed")
+                                message = response.substringAfter('\t', "Installation failed")
                             }
                         }
                     }
