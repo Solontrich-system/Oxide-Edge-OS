@@ -10,11 +10,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun SandboxScreen(theme: OxideTheme, workspace: File) {
     val manager = remember(workspace) { WorkspaceManager(workspace).also { it.initialize() } }
+    val scope = rememberCoroutineScope()
     var refresh by remember { mutableIntStateOf(0) }
+    var validation by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     val installedApps = remember(refresh, manager) { manager.installedApplications() }
     val sandboxes = remember(refresh, manager) { manager.sandboxDirectories() }
     val totalBytes = remember(refresh, manager) { manager.directoryBytes(manager.sandboxesDirectory) }
@@ -66,8 +71,26 @@ fun SandboxScreen(theme: OxideTheme, workspace: File) {
                     Column(Modifier.weight(1f)) {
                         Text(app.id, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                         Text("app.wasm · ${formatBytes(app.wasmBytes)}", color = theme.muted, fontSize = 10.sp)
+                        validation[app.id]?.let { result ->
+                            Text(result, color = if (result.startsWith("OK")) theme.accent else Color(0xFFFF7777), fontSize = 10.sp)
+                        }
                     }
-                    Text("Installed", color = theme.accent, fontSize = 10.sp)
+                    OutlinedButton(
+                        onClick = {
+                            val wasm = File(app.manifest.parentFile, "app.wasm")
+                            validation = validation + (app.id to "Checking module…")
+                            scope.launch {
+                                val result = withContext(Dispatchers.IO) {
+                                    runCatching { RustBridge.nativeValidateWasm(wasm.absolutePath) }
+                                        .getOrElse { "ERROR\\t${it.message ?: "Validation failed"}" }
+                                }
+                                validation = validation + (app.id to result.substringAfter('\\t'))
+                            }
+                        },
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                    ) {
+                        Text("Validate", fontSize = 10.sp)
+                    }
                 }
                 HorizontalDivider(color = theme.border.copy(alpha = 0.5f))
             }
@@ -104,7 +127,8 @@ fun SandboxScreen(theme: OxideTheme, workspace: File) {
         SecurityLine(theme, "Workspace isolation", "App-private Android storage")
         SecurityLine(theme, "App data", "Separate directory per app")
         SecurityLine(theme, "External access", "No broad storage permission")
-        SecurityLine(theme, "Execution", "WASM runtime integration pending")
+        SecurityLine(theme, "WASM engine", "Wasmi validation and execution core added")
+        SecurityLine(theme, "App launch", "Publisher signature checks still required")
     }
 }
 
