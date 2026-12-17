@@ -95,6 +95,13 @@ impl Default for AppManager {
         shell.state = AppState::Installed;
         shell.system_app = true;
         apps.insert(shell.id.clone(), shell);
+
+        let mut sandbox = AppInfo::new("sandbox", "Oxide Sandbox");
+        sandbox.description = "Manage isolated WASM application storage and security".into();
+        sandbox.state = AppState::Installed;
+        sandbox.system_app = true;
+        apps.insert(sandbox.id.clone(), sandbox);
+
         Self { apps, pending: Vec::new() }
     }
 }
@@ -199,7 +206,17 @@ mod tests {
         assert_eq!(shell.state, AppState::Installed);
         assert!(shell.system_app);
         assert!(shell.package_name.is_none());
-        assert_eq!(manager.list().len(), 1);
+        assert_eq!(manager.list().len(), 2);
+    }
+
+    #[test]
+    fn sandbox_is_a_protected_builtin_application() {
+        let manager = AppManager::new();
+        let sandbox = manager.get("sandbox").unwrap();
+        assert_eq!(sandbox.name, "Oxide Sandbox");
+        assert_eq!(sandbox.state, AppState::Installed);
+        assert!(sandbox.system_app);
+        assert!(sandbox.package_name.is_none());
     }
 
     #[test]
@@ -211,7 +228,7 @@ mod tests {
             manager.register(android_app).unwrap_err().kind(),
             io::ErrorKind::PermissionDenied
         );
-        assert_eq!(manager.list().len(), 1);
+        assert_eq!(manager.list().len(), 2);
     }
 
     #[test]

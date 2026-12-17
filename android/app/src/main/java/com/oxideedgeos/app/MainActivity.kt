@@ -15,7 +15,7 @@ import java.io.File
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val workspace = File(filesDir, "workspace").apply { mkdirs() }
+        val workspace = WorkspaceManager(File(filesDir, "workspace")).initialize()
         OxideNotifications(this).createChannel()
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 4101)

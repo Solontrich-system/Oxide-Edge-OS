@@ -37,6 +37,7 @@ fun OxideIcon(name: String, theme: OxideTheme, modifier: Modifier = Modifier, si
         "check" -> Icons.Outlined.CheckCircle
         "device" -> Icons.Outlined.Devices
         "notifications" -> Icons.Outlined.Notifications
+        "shield" -> Icons.Outlined.Shield
         "info" -> Icons.Outlined.Info
         "more" -> Icons.Outlined.MoreHoriz
         "arrow" -> Icons.Outlined.ArrowForward

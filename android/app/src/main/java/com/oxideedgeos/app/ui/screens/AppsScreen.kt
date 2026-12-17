@@ -16,13 +16,15 @@ private data class OxideAppEntry(
     val name: String,
     val description: String,
     val icon: String,
-    val destination: String
+    val destination: String,
+    val systemApp: Boolean = false
 )
 
 @Composable
 fun AppsScreen(theme: OxideTheme, onOpen: (String) -> Unit) {
     val apps = listOf(
-        OxideAppEntry("Shell", "Native Rust command workspace", "shell", "Shell")
+        OxideAppEntry("Shell", "Native Rust command workspace", "shell", "Shell", true),
+        OxideAppEntry("Oxide Sandbox", "Manage WASM apps, isolated files, and security", "shield", "Sandbox", true)
     )
 
     PageHeading(theme, "OXIDE EDGE OS / APPLICATIONS", "Oxide applications", "Your native Oxide applications live here.")
@@ -31,7 +33,7 @@ fun AppsScreen(theme: OxideTheme, onOpen: (String) -> Unit) {
         Column(Modifier.fillMaxWidth().padding(15.dp)) {
             Text("NATIVE WORKSPACE", color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
             Spacer(Modifier.height(5.dp))
-            Text("Only native Oxide applications appear here. Android apps are not listed.", color = theme.muted, fontSize = 12.sp)
+            Text("Open Oxide Sandbox to manage application storage and runtime security.", color = theme.muted, fontSize = 12.sp)
         }
     }
     Spacer(Modifier.height(12.dp))
@@ -51,6 +53,7 @@ fun AppsScreen(theme: OxideTheme, onOpen: (String) -> Unit) {
                 Column(Modifier.weight(1f)) {
                     Text(app.name, color = Color(0xFFF1F4FA), fontSize = 15.sp, fontWeight = FontWeight.Bold)
                     Text(app.description, color = theme.muted, fontSize = 11.sp)
+                    if (app.systemApp) Text("BUILT-IN SYSTEM APP", color = theme.accent, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                 }
                 OxideIcon("launch", theme, size = 20.dp)
             }

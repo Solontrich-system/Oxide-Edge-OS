@@ -93,6 +93,7 @@ fun OxideEdgeOsApp(
                     } else notice = "File creation failed. Check the file name."
                 }, notice)
                 "Shell" -> ShellScreen(theme)
+                "Sandbox" -> SandboxScreen(theme, workspace)
                 "Storage" -> StorageScreen(theme, workspace, files.size)
                 "Settings" -> SettingsScreen(theme, engineVersion, workspace)
                 "Apps" -> AppsScreen(theme) { target -> section = target }

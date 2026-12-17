@@ -26,8 +26,19 @@ Download the `oxide-edge-os-android-arm64-signed` artifact for installation.
 - RAM usage, app-volume capacity, CPU count, CPU model, kernel, and uptime.
 - Device model, Android release, SDK, ABI, and OxideFS runtime details.
 - Native OxideFS file listing and file creation.
+- Built-in Oxide Sandbox entry in the Apps list.
+- Private workspace folders for app packages, sandbox data, publisher keys, and logs.
+- Per-app sandbox folders split into files, cache, and config.
+- Sandbox screen showing installed WASM package metadata and storage usage.
 - Confined virtual paths backed by app-private storage.
 - ARM64 Android APK build pipeline.
+
+The Android app creates its workspace below Context.filesDir/workspace.
+Android retains this private workspace between launches and removes it on uninstall.
+The Sandbox screen reads package metadata from workspace/apps and reports sandbox folders.
+Each sandbox folder uses files, cache, and config subdirectories.
+WASM execution, signing enforcement, and live runtime controls require the runtime layer.
+The Rust app catalog includes Shell and Oxide Sandbox as protected built-in entries.
 
 The Rust engine reads Linux procfs and filesystem statistics every five seconds.
 Storage figures describe the app-private volume, not all device storage.
