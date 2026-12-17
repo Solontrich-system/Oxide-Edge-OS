@@ -6,26 +6,10 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import java.io.File
 
 class MainActivity : ComponentActivity() {
@@ -37,10 +21,11 @@ class MainActivity : ComponentActivity() {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 4101)
         }
         val prefs = getSharedPreferences("oxide_edge_os", MODE_PRIVATE)
-        val legacyPrefs = getSharedPreferences("cogdesk", MODE_PRIVATE)
+        prefs.edit().putInt("theme", 0).apply()
+        val themeSettingsPath = File(filesDir, "oxide-settings.conf").absolutePath
+        runCatching { RustBridge.nativeSetTheme(themeSettingsPath, "Rustio") }
         setContent {
-            var themeIndex by remember { mutableIntStateOf(prefs.getInt("theme", legacyPrefs.getInt("theme", 0)).coerceIn(0, palettes.lastIndex)) }
-            val theme = palettes[themeIndex]
+            val theme = palettes.first()
             SideEffect {
                 window.statusBarColor = theme.bg.toArgbInt()
                 window.navigationBarColor = theme.bg.toArgbInt()
@@ -57,11 +42,10 @@ class MainActivity : ComponentActivity() {
                     workspace = workspace,
                     engineVersion = runCatching { RustBridge.nativeVersion() }.getOrDefault("Rust engine unavailable"),
                     theme = theme,
-                    themeIndex = themeIndex,
+                    themeIndex = 0,
                     onThemeChange = {
-                        themeIndex = it
-                        prefs.edit().putInt("theme", it).apply()
-                        OxideRustManagers(this@MainActivity).savePreference("theme.index", it.toString())
+                        prefs.edit().putInt("theme", 0).apply()
+                        runCatching { RustBridge.nativeSetTheme(themeSettingsPath, "Rustio") }
                     }
                 )
             }

@@ -179,9 +179,9 @@ mod tests {
     #[test]
     fn restores_maximized_geometry() {
         let mut manager = WindowManager::new();
-        manager.open("terminal", "Terminal", Position { x: 5, y: 7 }, size(500, 300)).unwrap();
-        manager.maximize("terminal", size(1080, 1920)).unwrap();
-        manager.restore("terminal").unwrap();
-        assert_eq!(manager.get("terminal").unwrap().size, size(500, 300));
+        manager.open("shell", "Shell", Position { x: 5, y: 7 }, size(500, 300)).unwrap();
+        manager.maximize("shell", size(1080, 1920)).unwrap();
+        manager.restore("shell").unwrap();
+        assert_eq!(manager.get("shell").unwrap().size, size(500, 300));
     }
 }
