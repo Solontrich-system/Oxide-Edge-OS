@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.*
 import java.io.File
 
 @Composable
-private fun SystemScreen(theme: OxideTheme, engineVersion: String) {
+fun SystemScreen(theme: OxideTheme, engineVersion: String) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var telemetry by remember { mutableStateOf(emptyMap<String, String>()) }
     var telemetryError by remember { mutableStateOf("") }
