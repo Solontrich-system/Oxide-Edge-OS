@@ -3,6 +3,7 @@
 pub mod oxidefs;
 pub mod systeminfo;
 pub mod theme;
+pub mod thememanager;
 pub mod filemanager;
 pub mod storage;
 pub mod apps;
