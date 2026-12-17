@@ -13,6 +13,7 @@ object RustBridge {
 
     external fun nativeLoadSettings(path: String): String
     external fun nativeSetSetting(path: String, key: String, value: String): Boolean
+    external fun nativeSetTheme(path: String, name: String): Boolean
 
     external fun nativeOpenWindow(id: String, title: String, x: Int, y: Int, width: Int, height: Int): Boolean
     external fun nativeWindowAction(id: String, action: String, screenWidth: Int, screenHeight: Int): Boolean
