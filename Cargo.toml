@@ -19,6 +19,7 @@ libc = "0.2"
 wasmi = "2.0.6"
 ed25519-dalek = "2.2"
 sha2 = "0.10"
+toml = "0.8"
 
 [target.'cfg(not(target_os = "android"))'.dependencies]
 eframe = "0.31"
