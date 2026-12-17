@@ -15,6 +15,7 @@ android = []
 
 [dependencies]
 vfs = "0.13"
+libc = "0.2"
 
 [target.'cfg(not(target_os = "android"))'.dependencies]
 eframe = "0.31"
