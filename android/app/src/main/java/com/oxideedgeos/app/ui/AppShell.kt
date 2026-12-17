@@ -22,8 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.io.File
 
-private val sections = listOf("Home", "Files", "Shell", "Storage", "Settings", "Apps", "System", "Themes")
-private val bottomSections = listOf("Home", "Files", "Apps", "Shell", "More")
+private val bottomSections = listOf("Home", "Files", "Apps", "More")
 
 @Composable
 fun OxideEdgeOsApp(
@@ -95,7 +94,7 @@ fun OxideEdgeOsApp(
                 "Shell" -> ShellScreen(theme)
                 "Storage" -> StorageScreen(theme, workspace, files.size)
                 "Settings" -> SettingsScreen(theme, engineVersion, workspace)
-                "Apps" -> AppsScreen(theme) { target -> if (target == "Files") { section = target; refreshFiles() } else section = target }
+                "Apps" -> AppsScreen(theme) { target -> section = target }
                 "System" -> SystemScreen(theme, engineVersion)
                 "Themes" -> ThemesScreen(theme, themeIndex, onThemeChange)
             }
