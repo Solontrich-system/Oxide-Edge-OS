@@ -16,12 +16,12 @@ data class OxideTheme(
 val palettes = listOf(
     OxideTheme(
         name = "Rustio",
-        bg = Color(0xFF0C0F13),
-        panel = Color(0xFF191D22),
-        panelAlt = Color(0xFF242A30),
-        accent = Color(0xFFDA7736),
-        muted = Color(0xFF9DA3A9),
-        selected = Color(0xFF4A2D1D),
-        border = Color(0xFF5C3B27)
+        bg = Color(0xFF070B0E),
+        panel = Color(0xFF10171C),
+        panelAlt = Color(0xFF202A31),
+        accent = Color(0xFFE36F2E),
+        muted = Color(0xFF9AAFC1),
+        selected = Color(0xFF2A1B14),
+        border = Color(0xFF26343D)
     )
 )
