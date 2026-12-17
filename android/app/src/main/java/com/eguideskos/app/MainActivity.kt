@@ -401,26 +401,121 @@ private fun AppsScreen(theme: OxideTheme, onOpen: (String) -> Unit) {
 
 @Composable
 private fun SystemScreen(theme: OxideTheme, engineVersion: String) {
-    PageHeading(theme, "OXIDE EDGE OS / SYSTEM INFO", "System information", "Oxide Edge OS identity and runtime status.")
-    PanelCard(theme) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Image(
-                painter = painterResource(id = R.mipmap.ic_launcher),
-                contentDescription = "Oxide Edge OS Rust logo",
-                modifier = Modifier.size(58.dp),
-                contentScale = ContentScale.Fit
-            )
-            Spacer(Modifier.width(13.dp))
-            Column {
-                Text("OXIDE EDGE OS", color = theme.accent, fontSize = 20.sp, fontWeight = FontWeight.Black)
-                Text("Built by Solontrich", color = theme.muted, fontSize = 11.sp)
-            }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var refreshTick by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            kotlinx.coroutines.delay(5_000)
+            refreshTick++
         }
-        Spacer(Modifier.height(18.dp))
-        InfoLine(theme, "Operating environment", "Android")
-        InfoLine(theme, "Architecture", android.os.Build.SUPPORTED_ABIS.firstOrNull() ?: "Unknown")
+    }
+
+    val activityManager = context.getSystemService(android.content.Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+    val memory = android.app.ActivityManager.MemoryInfo()
+    activityManager.getMemoryInfo(memory)
+
+    val storage = android.os.StatFs(context.filesDir.absolutePath)
+    val totalStorage = storage.totalBytes
+    val freeStorage = storage.availableBytes
+    val usedStorage = (totalStorage - freeStorage).coerceAtLeast(0)
+    val uptimeSeconds = android.os.SystemClock.elapsedRealtime() / 1_000
+    val uptime = "%dd %dh %dm".format(
+        uptimeSeconds / 86_400,
+        (uptimeSeconds % 86_400) / 3_600,
+        (uptimeSeconds % 3_600) / 60
+    )
+    val usedMemory = (memory.totalMem - memory.availMem).coerceAtLeast(0)
+    val memoryPercent = if (memory.totalMem > 0) usedMemory.toFloat() / memory.totalMem else 0f
+    val storagePercent = if (totalStorage > 0) usedStorage.toFloat() / totalStorage else 0f
+    val formatter = android.text.format.Formatter
+
+    PageHeading(
+        theme,
+        "OXIDE EDGE OS / LIVE DIAGNOSTICS",
+        "System information",
+        "Live hardware, Android runtime, memory and app storage readings."
+    )
+
+    Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+        StatCard(
+            theme,
+            "RAM IN USE",
+            formatter.formatShortFileSize(context, usedMemory),
+            Modifier.weight(1f)
+        )
+        StatCard(
+            theme,
+            "APP STORAGE",
+            formatter.formatShortFileSize(context, usedStorage),
+            Modifier.weight(1f)
+        )
+    }
+    Spacer(Modifier.height(9.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+        StatCard(theme, "CPU CORES", Runtime.getRuntime().availableProcessors().toString(), Modifier.weight(1f))
+        StatCard(theme, "UPTIME", uptime, Modifier.weight(1f))
+    }
+
+    Spacer(Modifier.height(15.dp))
+    PanelCard(theme) {
+        Text("MEMORY USAGE", color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+        Spacer(Modifier.height(9.dp))
+        LinearProgressIndicator(
+            progress = { memoryPercent.coerceIn(0f, 1f) },
+            modifier = Modifier.fillMaxWidth().height(8.dp),
+            color = theme.accent,
+            trackColor = theme.panelAlt
+        )
+        Spacer(Modifier.height(7.dp))
+        Text(
+            "${formatter.formatShortFileSize(context, usedMemory)} used of ${formatter.formatShortFileSize(context, memory.totalMem)} total",
+            color = theme.muted,
+            fontSize = 11.sp
+        )
+        Spacer(Modifier.height(15.dp))
+        Text("APP STORAGE", color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+        Spacer(Modifier.height(9.dp))
+        LinearProgressIndicator(
+            progress = { storagePercent.coerceIn(0f, 1f) },
+            modifier = Modifier.fillMaxWidth().height(8.dp),
+            color = theme.accent,
+            trackColor = theme.panelAlt
+        )
+        Spacer(Modifier.height(7.dp))
+        Text(
+            "${formatter.formatShortFileSize(context, freeStorage)} available of ${formatter.formatShortFileSize(context, totalStorage)} app volume",
+            color = theme.muted,
+            fontSize = 11.sp
+        )
+    }
+
+    Spacer(Modifier.height(12.dp))
+    PanelCard(theme) {
+        Text("DEVICE & ANDROID", color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+        Spacer(Modifier.height(8.dp))
+        InfoLine(theme, "Device", "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}")
         InfoLine(theme, "Android release", android.os.Build.VERSION.RELEASE ?: "Unknown")
+        InfoLine(theme, "Android SDK", android.os.Build.VERSION.SDK_INT.toString())
+        InfoLine(theme, "CPU architecture", android.os.Build.SUPPORTED_ABIS.firstOrNull() ?: "Unknown")
+        InfoLine(theme, "Available CPU cores", Runtime.getRuntime().availableProcessors().toString())
+        InfoLine(theme, "System uptime", uptime)
+    }
+
+    Spacer(Modifier.height(12.dp))
+    PanelCard(theme) {
+        Text("OXIDE EDGE OS RUNTIME", color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+        Spacer(Modifier.height(8.dp))
         InfoLine(theme, "Rust engine", engineVersion)
+        InfoLine(theme, "Filesystem", "OxideFS · rust-vfs 0.13")
+        InfoLine(theme, "Workspace", context.filesDir.absolutePath)
+        InfoLine(theme, "Application package", context.packageName)
+        Text(
+            "Readings refresh every five seconds. Storage reports this app's private volume.",
+            color = theme.muted,
+            fontSize = 10.sp,
+            lineHeight = 15.sp
+        )
     }
 }
 
