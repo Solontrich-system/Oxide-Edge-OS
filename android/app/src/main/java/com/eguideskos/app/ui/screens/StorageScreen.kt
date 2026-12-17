@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.*
 import java.io.File
 
 @Composable
-private fun StorageScreen(theme: OxideTheme, workspace: File, fileCount: Int) {
+fun StorageScreen(theme: OxideTheme, workspace: File, fileCount: Int) {
     PageHeading(theme, "COGFS / STORAGE", "Storage & health", "A view of the current Android app workspace.")
     StatCard(theme, "VISIBLE ENTRIES", fileCount.toString())
     Spacer(Modifier.height(10.dp))
