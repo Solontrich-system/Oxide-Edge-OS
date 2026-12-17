@@ -26,6 +26,11 @@ pub extern "system" fn Java_com_oxideedgeos_app_RustBridge_nativeVersion(mut env
 }
 
 #[no_mangle]
+pub extern "system" fn Java_com_oxideedgeos_app_RustBridge_nativeSlogan(mut env: JNIEnv<'_>, _class: JClass<'_>) -> jstring {
+    result_string(&mut env, crate::theme::APP_SLOGAN.into())
+}
+
+#[no_mangle]
 pub extern "system" fn Java_com_oxideedgeos_app_RustBridge_nativeListFiles(mut env: JNIEnv<'_>, _class: JClass<'_>, root: JString<'_>) -> jstring {
     let root = match read_java_string(&mut env, root) { Some(v) => v, None => return result_string(&mut env, "ERROR\tInvalid storage path".into()) };
     let result = FileManager::open(root).and_then(|manager| manager.list_wire(""));
