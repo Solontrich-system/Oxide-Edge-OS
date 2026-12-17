@@ -75,3 +75,23 @@ in-process notifications. Android notification delivery needs a platform bridge.
 
 Oxide Edge OS runs as an Android application. It does not replace Android.
 Android controls hardware access, app permissions, and process isolation.
+
+
+## Wasmi package security
+
+Oxide validates WebAssembly modules without running them.
+Execution requires a VerifiedPackage returned by PublisherTrustStore.
+Publisher keys must be trusted separately from package contents.
+Never trust a public key supplied inside an imported package.
+
+The Ed25519 signature covers a domain separator, manifest length,
+exact manifest bytes, WASM length, and exact WASM bytes.
+The signature file contains the raw 64-byte Ed25519 signature.
+The publisher public key stays in the app-private trust store.
+The trust store stores public keys only and supports key revocation.
+
+The manifest permissions field accepts files_read, files_write, network,
+clipboard, and notifications. Every requested permission needs approval.
+No host imports are currently implemented, even after approval.
+WASM start sections are rejected to prevent pre-entry execution.
+Fuel, memory, table, instance, recursion, stack, and module-size limits apply.
