@@ -30,3 +30,27 @@ pub extern "system" fn Java_com_eguideskos_app_RustBridge_nativeCreateFile(mut e
     if name.trim().is_empty() || name.contains('/') || name.contains('\\') || name == "." || name == ".." { return 0; }
     match OxideFs::open(root).and_then(|storage| storage.create_file(name)) { Ok(()) => 1, Err(_) => 0 }
 }
+
+#[no_mangle]
+pub extern "system" fn Java_com_eguideskos_app_RustBridge_nativeSystemInfo(
+    mut env: JNIEnv<'_>,
+    _class: JClass<'_>,
+    device: JString<'_>,
+    android: JString<'_>,
+    sdk: JString<'_>,
+    abi: JString<'_>,
+    package: JString<'_>,
+    workspace: JString<'_>,
+) -> jstring {
+    let read = |env: &mut JNIEnv<'_>, value: JString<'_>| -> String {
+        env.get_string(&value).map(|v| v.into()).unwrap_or_default()
+    };
+    let device = read(&mut env, device);
+    let android = read(&mut env, android);
+    let sdk = read(&mut env, sdk);
+    let abi = read(&mut env, abi);
+    let package = read(&mut env, package);
+    let workspace = read(&mut env, workspace);
+    let info = crate::system_info::SystemInfo::collect(std::path::Path::new(&workspace));
+    result_string(&mut env, info.to_wire(&device, &android, &sdk, &abi, &package, &workspace))
+}
