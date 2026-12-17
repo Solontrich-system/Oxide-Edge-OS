@@ -82,9 +82,9 @@ fun SandboxScreen(theme: OxideTheme, workspace: File) {
                             scope.launch {
                                 val result = withContext(Dispatchers.IO) {
                                     runCatching { RustBridge.nativeValidateWasm(wasm.absolutePath) }
-                                        .getOrElse { "ERROR\\t${it.message ?: "Validation failed"}" }
+                                        .getOrElse { "ERROR\t${it.message ?: "Validation failed"}" }
                                 }
-                                validation = validation + (app.id to result.replace('\\t', ' '))
+                                validation = validation + (app.id to result.replace('\t', ' '))
                             }
                         },
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
