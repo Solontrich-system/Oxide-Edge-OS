@@ -1,4 +1,4 @@
-package com.eguideskos.app
+package com.oxideedgeos.app
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*

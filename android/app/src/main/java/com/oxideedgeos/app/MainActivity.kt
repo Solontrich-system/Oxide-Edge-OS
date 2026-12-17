@@ -1,4 +1,4 @@
-package com.eguideskos.app
+package com.oxideedgeos.app
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -29,7 +29,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val workspace = File(filesDir, "workspace").apply { mkdirs() }
-        val prefs = getSharedPreferences("egui_desk_os", MODE_PRIVATE)
+        val prefs = getSharedPreferences("oxide_edge_os", MODE_PRIVATE)
         val legacyPrefs = getSharedPreferences("cogdesk", MODE_PRIVATE)
         setContent {
             var themeIndex by remember { mutableIntStateOf(prefs.getInt("theme", legacyPrefs.getInt("theme", 0)).coerceIn(0, palettes.lastIndex)) }

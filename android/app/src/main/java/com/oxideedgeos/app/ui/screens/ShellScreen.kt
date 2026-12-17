@@ -14,5 +14,5 @@ import java.io.File
 
 @Composable
 fun ShellScreen(theme: OxideTheme) {
-    PlaceholderScreen(theme, "EGUI SHELL", "Internal command workspace", "The Android command interface is not connected yet.", listOf("CogFS command bridge", "Command history", "Directory navigation"))
+    PlaceholderScreen(theme, "OXIDE SHELL", "Internal command workspace", "The Android command interface is not connected yet.", listOf("CogFS command bridge", "Command history", "Directory navigation"))
 }

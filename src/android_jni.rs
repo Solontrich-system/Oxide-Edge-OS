@@ -6,19 +6,19 @@ fn result_string(env: &mut JNIEnv<'_>, value: String) -> jstring {
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_eguideskos_app_RustBridge_nativeVersion(mut env: JNIEnv<'_>, _class: JClass<'_>) -> jstring {
+pub extern "system" fn Java_com_oxideedgeos_app_RustBridge_nativeVersion(mut env: JNIEnv<'_>, _class: JClass<'_>) -> jstring {
     result_string(&mut env, "Oxide Edge OS Rust Engine 0.6.0".into())
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_eguideskos_app_RustBridge_nativeListFiles(mut env: JNIEnv<'_>, _class: JClass<'_>, root: JString<'_>) -> jstring {
+pub extern "system" fn Java_com_oxideedgeos_app_RustBridge_nativeListFiles(mut env: JNIEnv<'_>, _class: JClass<'_>, root: JString<'_>) -> jstring {
     let root: String = match env.get_string(&root) { Ok(v) => v.into(), Err(_) => return result_string(&mut env, "ERROR\tInvalid storage path".into()) };
     let result = FileManager::open(root).and_then(|manager| manager.list_wire(""));
     result_string(&mut env, result.unwrap_or_else(|e| format!("ERROR\t{e}")))
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_eguideskos_app_RustBridge_nativeCreateFile(mut env: JNIEnv<'_>, _class: JClass<'_>, root: JString<'_>, name: JString<'_>) -> jboolean {
+pub extern "system" fn Java_com_oxideedgeos_app_RustBridge_nativeCreateFile(mut env: JNIEnv<'_>, _class: JClass<'_>, root: JString<'_>, name: JString<'_>) -> jboolean {
     let root: String = match env.get_string(&root) { Ok(v) => v.into(), Err(_) => return 0 };
     let name: String = match env.get_string(&name) { Ok(v) => v.into(), Err(_) => return 0 };
     if name.trim().is_empty() || name.contains('/') || name.contains('\\') || name == "." || name == ".." { return 0; }
@@ -26,7 +26,7 @@ pub extern "system" fn Java_com_eguideskos_app_RustBridge_nativeCreateFile(mut e
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_eguideskos_app_RustBridge_nativeSystemInfo(
+pub extern "system" fn Java_com_oxideedgeos_app_RustBridge_nativeSystemInfo(
     mut env: JNIEnv<'_>,
     _class: JClass<'_>,
     device: JString<'_>,
