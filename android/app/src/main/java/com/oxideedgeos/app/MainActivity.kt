@@ -6,6 +6,8 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.Color
 import java.io.File
@@ -19,7 +21,6 @@ class MainActivity : ComponentActivity() {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 4101)
         }
         val prefs = getSharedPreferences("oxide_edge_os", MODE_PRIVATE)
-        // Migrate older palette indices to the sole supported Rustio theme.
         prefs.edit().putInt("theme", 0).apply()
         setContent {
             val theme = palettes.first()
