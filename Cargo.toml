@@ -1,12 +1,12 @@
 [package]
-name = "egui-desk-os"
+name = "oxide-edge-os"
 version = "0.3.0"
 edition = "2021"
 description = "A Rust desktop engine with a Kotlin and Jetpack Compose Android shell."
 license = "MIT"
 
 [lib]
-name = "egui_desk_os"
+name = "oxide_edge_os"
 crate-type = ["rlib", "cdylib"]
 
 [features]
@@ -15,6 +15,7 @@ android = []
 
 [dependencies]
 vfs = "0.13"
+libc = "0.2"
 
 [target.'cfg(not(target_os = "android"))'.dependencies]
 eframe = "0.31"
