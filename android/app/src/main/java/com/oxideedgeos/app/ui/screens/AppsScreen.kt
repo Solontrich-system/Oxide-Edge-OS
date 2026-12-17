@@ -18,8 +18,11 @@ import androidx.compose.ui.unit.sp
 fun AppsScreen(theme: OxideTheme, onOpen: (String) -> Unit) {
     val context = LocalContext.current
     val manager = remember(context) { AndroidAppManager(context) }
+    val rustManagers = remember(context) { OxideRustManagers(context) }
     var apps by remember { mutableStateOf(manager.listLaunchableApps()) }
     var message by remember { mutableStateOf("Apps installed on this device") }
+
+    LaunchedEffect(apps) { rustManagers.registerInstalledApps(apps) }
 
     PageHeading(theme, "OXIDE EDGE OS / APPLICATIONS", "App launcher", "Launch apps installed on your Android device.")
 
@@ -44,7 +47,10 @@ fun AppsScreen(theme: OxideTheme, onOpen: (String) -> Unit) {
                 Surface(color = theme.panel, shape = MaterialTheme.shapes.medium) {
                     Row(
                         Modifier.fillMaxWidth().clickable {
-                            message = if (manager.launch(app.packageName)) "Opened ${app.label}" else "Unable to open ${app.label}"
+                            val registered = RustBridge.nativeRegisterApp(app.packageName, app.label, app.packageName, true, false)
+                            val launched = registered && manager.launch(app.packageName)
+                            if (launched) RustBridge.nativeRequestAppOperation(app.packageName, "launch")
+                            message = if (launched) "Opened \${app.label}" else "Unable to open \${app.label}"
                         }.padding(13.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {

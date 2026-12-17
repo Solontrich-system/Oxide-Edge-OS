@@ -33,9 +33,12 @@ fun OxideEdgeOsApp(
     val context = LocalContext.current
     val notificationCenter = remember(context) { OxideNotifications(context) }
     val preferences = remember(context) { OxidePreferences(context) }
-    val windowManager = remember { OxideWindowManager() }
+    
     var section by remember { mutableStateOf("Home") }
-    LaunchedEffect(section) { windowManager.open(section, section) }
+    LaunchedEffect(section) {
+        val opened = runCatching { RustBridge.nativeOpenWindow(section, section, 0, 0, 900, 650) }.getOrDefault(false)
+        if (!opened) runCatching { RustBridge.nativeWindowAction(section, "focus", 900, 650) }
+    }
     var files by remember { mutableStateOf(emptyList<String>()) }
     var newFile by remember { mutableStateOf("") }
     var notice by remember { mutableStateOf("Oxide Edge OS workspace ready") }
@@ -113,7 +116,7 @@ fun OxideEdgeOsApp(
                     if (name.isNotEmpty() && runCatching { RustBridge.nativeCreateFile(workspace.absolutePath, name) }.getOrDefault(false)) {
                         newFile = ""
                         refreshFiles()
-                        if (preferences.notificationsEnabled) notificationCenter.post(1001, "File created", name)
+                        if (preferences.notificationsEnabled) notificationCenter.postFromRust("File created", name)
                     } else notice = "File creation failed. Check the file name."
                 }, notice)
                 "Shell" -> ShellScreen(theme)

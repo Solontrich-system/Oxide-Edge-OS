@@ -86,14 +86,14 @@ pub extern "system" fn Java_com_oxideedgeos_app_RustBridge_nativeRequestAppOpera
 
 #[no_mangle]
 pub extern "system" fn Java_com_oxideedgeos_app_RustBridge_nativeListApps(mut env: JNIEnv<'_>, _class: JClass<'_>) -> jstring {
-    let output = apps().lock().map(|manager| manager.list().into_iter().map(|app| format!("{}\\t{}\\t{}\\t{}", wire_field(&app.id), wire_field(&app.name), app.state.as_str(), wire_field(app.package_name.as_deref().unwrap_or("")))).collect::<Vec<_>>().join("\n")).unwrap_or_default();
+    let output = apps().lock().map(|manager| manager.list().into_iter().map(|app| format!("{}\t{}\t{}\t{}", wire_field(&app.id), wire_field(&app.name), app.state.as_str(), wire_field(app.package_name.as_deref().unwrap_or("")))).collect::<Vec<_>>().join("\n")).unwrap_or_default();
     result_string(&mut env, output)
 }
 
 #[no_mangle]
 pub extern "system" fn Java_com_oxideedgeos_app_RustBridge_nativeLoadSettings(mut env: JNIEnv<'_>, _class: JClass<'_>, path: JString<'_>) -> jstring {
     let path = match read_java_string(&mut env, path) { Some(v) => v, None => return result_string(&mut env, String::new()) };
-    let output = crate::settings::Settings::open(path).map(|settings| settings.iter().map(|(k,v)| format!("{}\\t{}", wire_field(k), wire_field(v))).collect::<Vec<_>>().join("\n")).unwrap_or_default();
+    let output = crate::settings::Settings::open(path).map(|settings| settings.iter().map(|(k,v)| format!("{}\t{}", wire_field(k), wire_field(v))).collect::<Vec<_>>().join("\n")).unwrap_or_default();
     result_string(&mut env, output)
 }
 
@@ -139,7 +139,7 @@ pub extern "system" fn Java_com_oxideedgeos_app_RustBridge_nativeWindowAction(
 
 #[no_mangle]
 pub extern "system" fn Java_com_oxideedgeos_app_RustBridge_nativeListWindows(mut env: JNIEnv<'_>, _class: JClass<'_>) -> jstring {
-    let output = windows().lock().map(|manager| manager.list().iter().map(|w| format!("{}\\t{}\\t{}\\t{}\\t{}\\t{}", wire_field(&w.id), wire_field(&w.title), w.position.x, w.position.y, w.size.width, w.size.height)).collect::<Vec<_>>().join("\n")).unwrap_or_default();
+    let output = windows().lock().map(|manager| manager.list().iter().map(|w| format!("{}\t{}\t{}\t{}\t{}\t{}", wire_field(&w.id), wire_field(&w.title), w.position.x, w.position.y, w.size.width, w.size.height)).collect::<Vec<_>>().join("\n")).unwrap_or_default();
     result_string(&mut env, output)
 }
 
@@ -158,7 +158,7 @@ pub extern "system" fn Java_com_oxideedgeos_app_RustBridge_nativePushNotificatio
 
 #[no_mangle]
 pub extern "system" fn Java_com_oxideedgeos_app_RustBridge_nativeListNotifications(mut env: JNIEnv<'_>, _class: JClass<'_>) -> jstring {
-    let output = notifications().lock().map(|center| center.list().map(|n| format!("{}\\t{}\\t{}\\t{}\\t{}\\t{}", n.id, wire_field(&n.title), wire_field(&n.message), n.level.as_str(), n.created_at, n.read)).collect::<Vec<_>>().join("\n")).unwrap_or_default();
+    let output = notifications().lock().map(|center| center.list().map(|n| format!("{}\t{}\t{}\t{}\t{}\t{}", n.id, wire_field(&n.title), wire_field(&n.message), n.level.as_str(), n.created_at, n.read)).collect::<Vec<_>>().join("\n")).unwrap_or_default();
     result_string(&mut env, output)
 }
 

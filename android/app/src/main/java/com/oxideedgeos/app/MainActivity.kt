@@ -61,6 +61,7 @@ class MainActivity : ComponentActivity() {
                     onThemeChange = {
                         themeIndex = it
                         prefs.edit().putInt("theme", it).apply()
+                        OxideRustManagers(this@MainActivity).savePreference("theme.index", it.toString())
                     }
                 )
             }

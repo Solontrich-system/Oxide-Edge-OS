@@ -27,6 +27,12 @@ class OxideNotifications(private val context: Context) {
         }
     }
 
+    fun postFromRust(title: String, message: String): Boolean {
+        val rustId = runCatching { RustBridge.nativePushNotification(title, message, "success") }.getOrDefault(-1L)
+        if (rustId <= 0L) return false
+        return post(rustId.toInt(), title, message)
+    }
+
     fun post(id: Int, title: String, message: String): Boolean {
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED

@@ -13,7 +13,6 @@ data class OxideWindow(
 
 class OxideWindowManager {
     val windows = mutableStateListOf<OxideWindow>()
-        private set
 
     fun open(id: String, title: String) {
         if (windows.none { it.id == id }) windows.add(OxideWindow(id, title))

@@ -14,6 +14,7 @@ import java.io.File
 fun SettingsScreen(theme: OxideTheme, engineVersion: String, workspace: File) {
     val context = LocalContext.current
     val preferences = remember(context) { OxidePreferences(context) }
+    val rustManagers = remember(context) { OxideRustManagers(context) }
     var notificationsEnabled by remember { mutableStateOf(preferences.notificationsEnabled) }
     var launchOnStartup by remember { mutableStateOf(preferences.launchOnStartup) }
 
@@ -32,6 +33,7 @@ fun SettingsScreen(theme: OxideTheme, engineVersion: String, workspace: File) {
             Switch(checked = notificationsEnabled, onCheckedChange = {
                 notificationsEnabled = it
                 preferences.notificationsEnabled = it
+                rustManagers.savePreference("notifications.enabled", it.toString())
             })
         }
         Spacer(Modifier.height(8.dp))
@@ -43,6 +45,7 @@ fun SettingsScreen(theme: OxideTheme, engineVersion: String, workspace: File) {
             Switch(checked = launchOnStartup, onCheckedChange = {
                 launchOnStartup = it
                 preferences.launchOnStartup = it
+                rustManagers.savePreference("startup.enabled", it.toString())
             })
         }
         Spacer(Modifier.height(8.dp))
