@@ -30,9 +30,15 @@ fun AppsScreen(theme: OxideTheme, onOpen: (String) -> Unit) {
     Spacer(Modifier.height(10.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedButton(onClick = { apps = manager.listLaunchableApps(); message = "App list refreshed" }) {
+            OxideIcon("refresh", theme, size = 17.dp)
+            Spacer(Modifier.width(5.dp))
             Text("Refresh")
         }
-        OutlinedButton(onClick = { onOpen("Files") }) { Text("Open Files") }
+        OutlinedButton(onClick = { onOpen("Files") }) {
+            OxideIcon("files", theme, size = 17.dp)
+            Spacer(Modifier.width(5.dp))
+            Text("Open Files")
+        }
     }
     Spacer(Modifier.height(10.dp))
 
@@ -44,7 +50,7 @@ fun AppsScreen(theme: OxideTheme, onOpen: (String) -> Unit) {
             verticalArrangement = Arrangement.spacedBy(7.dp)
         ) {
             items(apps, key = { it.packageName }) { app ->
-                Surface(color = theme.panel, shape = MaterialTheme.shapes.medium) {
+                Surface(color = theme.panel, shape = MaterialTheme.shapes.medium, border = androidx.compose.foundation.BorderStroke(1.dp, theme.border.copy(alpha = 0.55f))) {
                     Row(
                         Modifier.fillMaxWidth().clickable {
                             val registered = RustBridge.nativeRegisterApp(app.packageName, app.label, app.packageName, true, false)
@@ -54,13 +60,13 @@ fun AppsScreen(theme: OxideTheme, onOpen: (String) -> Unit) {
                         }.padding(13.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(app.label.take(1).uppercase(), color = theme.accent, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                        OxideIcon("apps", theme, size = 22.dp)
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(app.label, color = Color.White, fontWeight = FontWeight.Bold)
                             Text(app.packageName, color = theme.muted, fontSize = 10.sp)
                         }
-                        Text("OPEN", color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        OxideIcon("launch", theme, size = 18.dp)
                     }
                 }
             }
