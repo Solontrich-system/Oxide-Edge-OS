@@ -230,12 +230,12 @@ pub extern "system" fn Java_com_oxideedgeos_app_RustBridge_nativeValidateWasm(
 ) -> jstring {
     let path = match read_java_string(&mut env, path) {
         Some(value) => value,
-        None => return result_string(&mut env, "ERROR\\tInvalid WASM path".into()),
+        None => return result_string(&mut env, "ERROR\tInvalid WASM path".into()),
     };
     let result = crate::wasm_runtime::WasmRuntime::default().validate_file(&path);
     let output = match result {
-        Ok(()) => "OK\\tWASM module validated successfully".to_string(),
-        Err(error) => format!("ERROR\\t{}", wire_field(&error)),
+        Ok(()) => "OK\tWASM module validated successfully".to_string(),
+        Err(error) => format!("ERROR\t{}", wire_field(&error)),
     };
     result_string(&mut env, output)
 }
