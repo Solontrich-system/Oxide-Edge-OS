@@ -72,7 +72,8 @@ fun OxideEdgeOsApp(
                         withStyle(SpanStyle(color = theme.accent)) { append("Edge") }
                         append(" OS")
                     }, color = Color(0xFFF1F4FA), fontSize = 22.sp, fontWeight = FontWeight.Medium)
-                    Text("F A S T   /   S E C U R E   /   O P E N", color = theme.muted, fontSize = 9.sp)
+                    val slogan = remember { runCatching { RustBridge.nativeSlogan() }.getOrDefault("Beyond Limits. Built in Rust.") }
+                    Text(slogan, color = theme.muted, fontSize = 9.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.35.sp)
                 }
                 IconButton(onClick = { section = "Settings" }) {
                     OxideIcon("settings", theme, size = 25.dp)
