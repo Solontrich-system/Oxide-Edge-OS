@@ -418,7 +418,7 @@ private fun SystemScreen(theme: OxideTheme, engineVersion: String) {
             )
         }.onSuccess { raw ->
             telemetry = raw.lineSequence().mapNotNull { line ->
-                val pair = line.split("\\t", limit = 2)
+                val pair = line.split("\t", limit = 2)
                 if (pair.size == 2) pair[0] to pair[1] else null
             }.toMap()
             telemetryError = ""
