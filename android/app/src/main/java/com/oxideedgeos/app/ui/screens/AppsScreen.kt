@@ -50,14 +50,14 @@ fun AppsScreen(theme: OxideTheme, onOpen: (String) -> Unit) {
             verticalArrangement = Arrangement.spacedBy(7.dp)
         ) {
             items(apps, key = { it.packageName }) { app ->
-                Surface(color = theme.panel, shape = MaterialTheme.shapes.medium, border = androidx.compose.foundation.BorderStroke(1.dp, theme.border.copy(alpha = 0.55f))) {
+                RustioPanel(theme, Modifier.clickable {
+                    val registered = RustBridge.nativeRegisterApp(app.packageName, app.label, app.packageName, true, false)
+                    val launched = registered && manager.launch(app.packageName)
+                    if (launched) RustBridge.nativeRequestAppOperation(app.packageName, "launch")
+                    message = if (launched) "Opened " + app.label else "Unable to open " + app.label
+                }) {
                     Row(
-                        Modifier.fillMaxWidth().clickable {
-                            val registered = RustBridge.nativeRegisterApp(app.packageName, app.label, app.packageName, true, false)
-                            val launched = registered && manager.launch(app.packageName)
-                            if (launched) RustBridge.nativeRequestAppOperation(app.packageName, "launch")
-                            message = if (launched) "Opened " + app.label else "Unable to open " + app.label
-                        }.padding(13.dp),
+                        Modifier.fillMaxWidth().padding(13.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         OxideIcon("apps", theme, size = 22.dp)
