@@ -43,6 +43,7 @@ pub fn install_package_directory(
     if !source_meta.file_type().is_dir() {
         return Err("Package source must be a real directory".into());
     }
+    validate_package_directory_entries(source)?;
 
     let manifest = read_bounded_regular_file(&source.join("manifest.toml"), MAX_MANIFEST_BYTES)?;
     let wasm = read_bounded_regular_file(&source.join("app.wasm"), 32 * 1024 * 1024)?;
@@ -130,6 +131,29 @@ fn fingerprint_from_signature_check(
     Err("No trusted publisher verified this package and its permissions".into())
 }
 
+fn validate_package_directory_entries(source: &Path) -> Result<(), String> {
+    let mut names = std::collections::BTreeSet::new();
+    for entry in fs::read_dir(source)
+        .map_err(|e| format!("Cannot list package directory: {e}"))?
+    {
+        let entry = entry.map_err(|e| format!("Cannot read package directory entry: {e}"))?;
+        let metadata = fs::symlink_metadata(entry.path())
+            .map_err(|e| format!("Cannot inspect package directory entry: {e}"))?;
+        if !metadata.file_type().is_file() {
+            return Err("Package directory entries must be regular files".into());
+        }
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if !matches!(name.as_str(), "manifest.toml" | "app.wasm" | "signature.sig") {
+            return Err(format!("Unexpected file in package directory: {name}"));
+        }
+        names.insert(name);
+    }
+    if names.len() != 3 {
+        return Err("Package requires manifest.toml, app.wasm, and signature.sig".into());
+    }
+    Ok(())
+}
+
 fn read_bounded_regular_file(path: &Path, limit: usize) -> Result<Vec<u8>, String> {
     let metadata = fs::symlink_metadata(path)
         .map_err(|e| format!("Cannot inspect package file {}: {e}", path.display()))?;
@@ -186,6 +210,7 @@ fn validate_package_id(id: &str) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use ed25519_dalek::{Signer, SigningKey};
 
     #[test]
     fn rejects_unsafe_package_ids() {
@@ -193,6 +218,55 @@ mod tests {
             assert!(validate_package_id(id).is_err(), "accepted {id}");
         }
         assert!(validate_package_id("oxide-notes_2.0").is_ok());
+    }
+
+    #[test]
+    fn installs_only_a_valid_signed_package() {
+        let root = std::env::temp_dir().join(format!("oxide-package-install-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let source = root.join("source");
+        let apps = root.join("apps");
+        fs::create_dir_all(&source).unwrap();
+        let manifest = b"id = \"sample-app\"\nname = \"Sample App\"\nversion = \"1.0.0\"\n";
+        let wasm = b"\\0asm\\x01\\0\\0\\0";
+        let key = SigningKey::from_bytes(&[19u8; 32]);
+        let mut payload = Vec::new();
+        payload.extend_from_slice(b"OXIDE-EDGE-PACKAGE-V1\\0");
+        payload.extend_from_slice(&(manifest.len() as u64).to_le_bytes());
+        payload.extend_from_slice(manifest);
+        payload.extend_from_slice(&(wasm.len() as u64).to_le_bytes());
+        payload.extend_from_slice(wasm);
+        let signature = key.sign(&payload).to_bytes();
+        fs::write(source.join("manifest.toml"), manifest).unwrap();
+        fs::write(source.join("app.wasm"), wasm).unwrap();
+        fs::write(source.join("signature.sig"), signature).unwrap();
+
+        let mut trust = PublisherTrustStore::new();
+        let fingerprint = trust.trust_publisher(key.verifying_key().to_bytes()).unwrap();
+        let installed = install_package_directory(
+            &source,
+            &apps,
+            &trust,
+            &std::collections::BTreeSet::new(),
+            &WasmRuntime::default(),
+        ).unwrap();
+        assert_eq!(installed.id, "sample-app");
+        assert_eq!(installed.publisher_fingerprint, fingerprint);
+        assert_eq!(fs::read(installed.install_path.join("app.wasm")).unwrap(), wasm);
+        let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn rejects_unexpected_package_files() {
+        let root = std::env::temp_dir().join(format!("oxide-package-extra-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(&root).unwrap();
+        for name in ["manifest.toml", "app.wasm", "signature.sig"] {
+            fs::write(root.join(name), b"x").unwrap();
+        }
+        fs::write(root.join("payload.bin"), b"unexpected").unwrap();
+        assert!(validate_package_directory_entries(&root).is_err());
+        let _ = fs::remove_dir_all(root);
     }
 
     #[test]
