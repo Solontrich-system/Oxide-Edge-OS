@@ -67,24 +67,65 @@ fun PageHeading(theme: OxideTheme, eyebrow: String, title: String, subtitle: Str
 }
 
 @Composable
-fun PanelCard(theme: OxideTheme, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    val transition = rememberInfiniteTransition(label = "rustio-copper-glow")
+fun RustioPanel(
+    theme: OxideTheme,
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit
+) {
+    val transition = rememberInfiniteTransition(label = "rustio-panel-glow")
     val glow by transition.animateFloat(
-        initialValue = 0.22f,
-        targetValue = 0.48f,
-        animationSpec = infiniteRepeatable(tween(2200), repeatMode = RepeatMode.Reverse),
-        label = "copper-border-alpha"
+        initialValue = 0.42f,
+        targetValue = 0.82f,
+        animationSpec = infiniteRepeatable(tween(2400), repeatMode = RepeatMode.Reverse),
+        label = "rustio-copper-edge"
     )
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(19.dp),
-        colors = CardDefaults.cardColors(containerColor = theme.panel),
-        border = BorderStroke(1.dp, theme.border.copy(alpha = 0.92f))
+    Box(
+        modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(19.dp))
+            .background(
+                Brush.linearGradient(
+                    listOf(Color(0xFF26180F), Color(0xFF12191E), Color(0xFF0D1318))
+                )
+            )
+            .border(1.dp, theme.accent.copy(alpha = glow), RoundedCornerShape(19.dp))
     ) {
-        Column(Modifier.padding(16.dp), content = content)
+        RustioCircuitPattern(Modifier.fillMaxSize())
+        content()
     }
 }
 
+@Composable
+fun PanelCard(theme: OxideTheme, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    RustioPanel(theme, modifier) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), content = content)
+    }
+}
+
+@Composable
+private fun RustioCircuitPattern(modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val copper = Color(0xFFE36F2E).copy(alpha = 0.24f)
+        val paths = listOf(
+            listOf(0.58f to 0.00f, 0.69f to 0.16f, 0.69f to 0.43f, 0.84f to 0.58f),
+            listOf(0.72f to 0.00f, 0.81f to 0.18f, 0.94f to 0.18f, 1.00f to 0.29f),
+            listOf(0.77f to 0.34f, 0.88f to 0.48f, 1.00f to 0.48f),
+            listOf(0.55f to 1.00f, 0.69f to 0.79f, 0.83f to 0.79f, 0.96f to 0.63f),
+            listOf(0.77f to 1.00f, 0.89f to 0.85f, 1.00f to 0.85f)
+        )
+        paths.forEach { points ->
+            val path = Path()
+            points.forEachIndexed { index, point ->
+                val x = size.width * point.first
+                val y = size.height * point.second
+                if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
+            }
+            drawPath(path, copper, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.1.dp.toPx()))
+            points.drop(1).forEach { point ->
+                drawCircle(copper, 2.dp.toPx(), androidx.compose.ui.geometry.Offset(size.width * point.first, size.height * point.second))
+            }
+        }
+    }
+}
 @Composable
 fun StatCard(theme: OxideTheme, label: String, value: String, modifier: Modifier = Modifier) {
     PanelCard(theme, modifier) {
