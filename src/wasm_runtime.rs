@@ -57,6 +57,7 @@ struct HostState {
 }
 
 /// A verified package token. Its fields stay private to prevent forged tokens.
+#[derive(Debug)]
 pub struct VerifiedPackage {
     wasm: Vec<u8>,
     publisher_fingerprint: String,
@@ -100,7 +101,6 @@ impl PublisherTrustStore {
         manifest: &[u8],
         wasm: &[u8],
         signature_bytes: &[u8],
-        requested_permissions: &[Permission],
         approved_permissions: &BTreeSet<Permission>,
         max_module_bytes: usize,
     ) -> Result<VerifiedPackage, String> {
@@ -129,7 +129,8 @@ impl PublisherTrustStore {
         key.verify_strict(&signed_data, &signature)
             .map_err(|_| "Package signature verification failed".to_string())?;
 
-        for permission in requested_permissions {
+        let requested_permissions = parse_manifest_permissions(manifest)?;
+        for permission in &requested_permissions {
             if !approved_permissions.contains(permission) {
                 return Err(format!("Permission approval required: {permission:?}"));
             }
@@ -312,6 +313,34 @@ impl WasmRuntime {
     }
 }
 
+
+fn parse_manifest_permissions(manifest: &[u8]) -> Result<BTreeSet<Permission>, String> {
+    let source = std::str::from_utf8(manifest)
+        .map_err(|_| "Package manifest is not valid UTF-8".to_string())?;
+    let value: toml::Value = toml::from_str(source)
+        .map_err(|error| format!("Invalid package manifest: {error}"))?;
+    let Some(items) = value.get("permissions") else {
+        return Ok(BTreeSet::new());
+    };
+    let items = items.as_array()
+        .ok_or("Manifest permissions must be a TOML array")?;
+    let mut permissions = BTreeSet::new();
+    for item in items {
+        let name = item.as_str()
+            .ok_or("Manifest permission entries must be strings")?;
+        let permission = match name {
+            "files_read" => Permission::FilesRead,
+            "files_write" => Permission::FilesWrite,
+            "network" => Permission::Network,
+            "clipboard" => Permission::Clipboard,
+            "notifications" => Permission::Notifications,
+            _ => return Err(format!("Unknown package permission: {name}")),
+        };
+        permissions.insert(permission);
+    }
+    Ok(permissions)
+}
+
 fn fingerprint(public_key: &[u8; 32]) -> String {
     let digest = Sha256::digest(public_key);
     hex_encode(&digest)
@@ -393,7 +422,7 @@ version = "1.0.0"
         payload.extend_from_slice(imported);
         let imported_signature = key.sign(&payload).to_bytes();
         let approved = BTreeSet::new();
-        let package = store.verify_package(&fingerprint, &manifest, imported, &imported_signature, &[], &approved, 1024).unwrap();
+        let package = store.verify_package(&fingerprint, &manifest, imported, &imported_signature, &approved, 1024).unwrap();
         assert!(WasmRuntime::default().run_verified(&package).unwrap_err().contains("imports are disabled"));
         assert!(!signature.is_empty());
     }
@@ -426,7 +455,7 @@ version = "1.0.0"
         let (key, manifest, wasm, signature, _) = signed_package();
         let mut store = PublisherTrustStore::new();
         let fingerprint = store.trust_publisher(key.verifying_key().to_bytes()).unwrap();
-        let package = store.verify_package(&fingerprint, &manifest, &wasm, &signature, &[], &BTreeSet::new(), 1024).unwrap();
+        let package = store.verify_package(&fingerprint, &manifest, &wasm, &signature, &BTreeSet::new(), 1024).unwrap();
         let report = WasmRuntime::default().run_verified(&package).unwrap();
         assert_eq!(report.entry_point, "main");
         assert_eq!(report.publisher_fingerprint, fingerprint);
