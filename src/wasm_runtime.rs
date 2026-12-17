@@ -9,7 +9,7 @@ use std::{
     io::{Read, Write},
     path::{Path, PathBuf},
 };
-use ed25519_dalek::{Signature, Signer, SigningKey, Verifier, VerifyingKey};
+use ed25519_dalek::{Signature, VerifyingKey};
 use sha2::{Digest, Sha256};
 use wasmi::{Config, Engine, Linker, Module, Store, StoreLimits, StoreLimitsBuilder};
 
@@ -380,6 +380,7 @@ fn temporary_path(path: &Path) -> PathBuf {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use ed25519_dalek::{Signer, SigningKey};
 
     fn signed_package() -> (SigningKey, Vec<u8>, Vec<u8>, Vec<u8>, Vec<u8>) {
         let signing_key = SigningKey::from_bytes(&[7u8; 32]);
@@ -435,8 +436,8 @@ version = "1.0.0"
         let approved = BTreeSet::new();
         let mut changed = wasm.clone();
         changed.push(0);
-        assert!(store.verify_package(&fingerprint, &manifest, &changed, &signature, &[], &approved, 1024).is_err());
-        assert!(store.verify_package("unknown", &manifest, &wasm, &signature, &[], &approved, 1024).is_err());
+        assert!(store.verify_package(&fingerprint, &manifest, &changed, &signature, &approved, 1024).is_err());
+        assert!(store.verify_package("unknown", &manifest, &wasm, &signature, &approved, 1024).is_err());
     }
 
     #[test]
@@ -444,9 +445,20 @@ version = "1.0.0"
         let (key, manifest, wasm, signature, _) = signed_package();
         let mut store = PublisherTrustStore::new();
         let fingerprint = store.trust_publisher(key.verifying_key().to_bytes()).unwrap();
-        let requested = [Permission::FilesRead];
+        let manifest = br#"id = "sample"
+name = "Sample"
+version = "1.0.0"
+permissions = ["files_read"]
+"#;
+        let mut payload = Vec::new();
+        payload.extend_from_slice(SIGNING_DOMAIN);
+        payload.extend_from_slice(&(manifest.len() as u64).to_le_bytes());
+        payload.extend_from_slice(manifest);
+        payload.extend_from_slice(&(wasm.len() as u64).to_le_bytes());
+        payload.extend_from_slice(&wasm);
+        let signature = key.sign(&payload).to_bytes();
         let approved = BTreeSet::new();
-        assert!(store.verify_package(&fingerprint, &manifest, &wasm, &signature, &requested, &approved, 1024)
+        assert!(store.verify_package(&fingerprint, manifest, &wasm, &signature, &approved, 1024)
             .unwrap_err().contains("Permission approval required"));
     }
 
@@ -475,7 +487,7 @@ version = "1.0.0"
         let signature = key.sign(&payload).to_bytes();
         let mut trust = PublisherTrustStore::new();
         let fingerprint = trust.trust_publisher(key.verifying_key().to_bytes()).unwrap();
-        let package = trust.verify_package(&fingerprint, &manifest, wasm, &signature, &[], &BTreeSet::new(), 1024).unwrap();
+        let package = trust.verify_package(&fingerprint, &manifest, wasm, &signature, &BTreeSet::new(), 1024).unwrap();
         let runtime = WasmRuntime::new(RuntimeConfig { fuel_limit: 100, ..RuntimeConfig::default() });
         assert!(runtime.run_verified(&package).unwrap_err().contains("execution crashed"));
     }
@@ -493,7 +505,7 @@ version = "1.0.0"
         let signature = key.sign(&payload).to_bytes();
         let mut trust = PublisherTrustStore::new();
         let fingerprint = trust.trust_publisher(key.verifying_key().to_bytes()).unwrap();
-        let package = trust.verify_package(&fingerprint, &manifest, wasm, &signature, &[], &BTreeSet::new(), 1024).unwrap();
+        let package = trust.verify_package(&fingerprint, &manifest, wasm, &signature, &BTreeSet::new(), 1024).unwrap();
         assert!(WasmRuntime::default().run_verified(&package).is_err());
     }
 
