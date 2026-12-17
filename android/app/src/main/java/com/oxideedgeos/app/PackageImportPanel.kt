@@ -155,9 +155,16 @@ fun PackageImportPanel(
                             }
                             busy = false
                             if (response.startsWith("OK\t")) {
+                                val sandboxReady = runCatching {
+                                    withContext(Dispatchers.IO) { workspace.ensureSandbox(selected.id) }
+                                }.isSuccess
                                 selected.stagedDirectory.deleteRecursively()
                                 preview = null
-                                message = "Package installed: ${selected.id}"
+                                message = if (sandboxReady) {
+                                    "Package installed: ${selected.id}"
+                                } else {
+                                    "Package installed, but sandbox folders need repair."
+                                }
                                 onInstalled()
                             } else {
                                 message = response.substringAfter('\t', "Installation failed")
