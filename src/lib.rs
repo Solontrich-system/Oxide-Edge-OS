@@ -11,5 +11,6 @@ pub mod settings;
 pub mod windowmanager;
 pub mod notifications;
 pub mod wasm_runtime;
+pub mod oxide_package;
 #[cfg(target_os = "android")]
 mod android_jni;
