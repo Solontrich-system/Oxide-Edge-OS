@@ -117,5 +117,9 @@ unsafe app identifiers, oversized inputs, invalid modules, unknown publishers,
 and missing permission approvals. It verifies Ed25519 signatures before writing.
 It stages files inside the private apps directory, then commits by directory rename.
 The installer core is exposed as oxide_package::install_package_directory.
-The Android import screen still needs Storage Access Framework wiring and
-a per-app permission approval screen before users can install packages.
+The Android Sandbox screen imports unpacked package folders through Android's
+Storage Access Framework. It copies bounded inputs into app-private cache storage,
+previews the manifest, and asks users to approve each requested permission.
+Installation calls the Rust verifier, which checks publisher trust, signatures,
+permissions, module validity, and safe package identifiers before committing.
+Approved permissions do not expose host APIs yet. WASM imports remain disabled.
