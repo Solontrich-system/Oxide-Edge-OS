@@ -30,13 +30,15 @@ fun OxideIcon(name: String, theme: OxideTheme, modifier: Modifier = Modifier, si
         "system" -> Icons.Outlined.Memory
         "themes", "palette" -> Icons.Outlined.Palette
         "refresh" -> Icons.Outlined.Refresh
-        "launch" -> Icons.Outlined.OpenInNew
+        "launch" -> Icons.Outlined.ChevronRight
         "add" -> Icons.Outlined.Add
         "error" -> Icons.Outlined.ErrorOutline
         "check" -> Icons.Outlined.CheckCircle
         "device" -> Icons.Outlined.Devices
         "notifications" -> Icons.Outlined.Notifications
         "info" -> Icons.Outlined.Info
+        "more" -> Icons.Outlined.MoreHoriz
+        "arrow" -> Icons.Outlined.ArrowForward
         else -> Icons.Outlined.Circle
     }
     Icon(imageVector = image, contentDescription = name, tint = theme.accent, modifier = modifier.size(size))
@@ -54,20 +56,13 @@ fun PageHeading(theme: OxideTheme, eyebrow: String, title: String, subtitle: Str
         title.contains("theme", true) -> "themes"
         else -> "home"
     }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            Modifier.size(42.dp).background(theme.selected, RoundedCornerShape(13.dp))
-                .border(1.dp, theme.border, RoundedCornerShape(13.dp)),
-            contentAlignment = Alignment.Center
-        ) { OxideIcon(iconName, theme, size = 22.dp) }
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(eyebrow, color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp)
-            Text(title, color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-        }
+    Column(Modifier.fillMaxWidth()) {
+        Text(eyebrow.uppercase(), color = theme.accent, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
+        Spacer(Modifier.height(5.dp))
+        Text(title, color = Color(0xFFF1F4FA), fontSize = 25.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(5.dp))
+        Text(subtitle, color = theme.muted, fontSize = 13.sp, lineHeight = 19.sp)
     }
-    Spacer(Modifier.height(7.dp))
-    Text(subtitle, color = theme.muted, fontSize = 12.sp, lineHeight = 18.sp)
     Spacer(Modifier.height(18.dp))
 }
 
@@ -75,16 +70,16 @@ fun PageHeading(theme: OxideTheme, eyebrow: String, title: String, subtitle: Str
 fun PanelCard(theme: OxideTheme, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     val transition = rememberInfiniteTransition(label = "rustio-copper-glow")
     val glow by transition.animateFloat(
-        initialValue = 0.42f,
-        targetValue = 0.95f,
-        animationSpec = infiniteRepeatable(tween(1500), repeatMode = RepeatMode.Reverse),
+        initialValue = 0.22f,
+        targetValue = 0.48f,
+        animationSpec = infiniteRepeatable(tween(2200), repeatMode = RepeatMode.Reverse),
         label = "copper-border-alpha"
     )
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(19.dp),
         colors = CardDefaults.cardColors(containerColor = theme.panel),
-        border = androidx.compose.foundation.BorderStroke(1.dp, theme.accent.copy(alpha = glow * 0.38f))
+        border = BorderStroke(1.dp, theme.border.copy(alpha = 0.92f))
     ) {
         Column(Modifier.padding(16.dp), content = content)
     }
@@ -93,23 +88,37 @@ fun PanelCard(theme: OxideTheme, modifier: Modifier = Modifier, content: @Compos
 @Composable
 fun StatCard(theme: OxideTheme, label: String, value: String, modifier: Modifier = Modifier) {
     PanelCard(theme, modifier) {
-        Text(label, color = theme.muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+        Text(label, color = theme.muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
         Spacer(Modifier.height(5.dp))
-        Text(value, color = theme.accent, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Text(value, color = Color(0xFFF1F4FA), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(8.dp))
+        LinearProgressIndicator(
+            progress = { 0.42f },
+            modifier = Modifier.fillMaxWidth().height(6.dp),
+            color = theme.accent,
+            trackColor = theme.panelAlt
+        )
     }
 }
 
 @Composable
 fun AccessRow(theme: OxideTheme, title: String, detail: String, onClick: () -> Unit) {
-    PanelCard(theme, Modifier.clickable(onClick = onClick)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            OxideIcon(title, theme, size = 22.dp)
+    Surface(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        color = theme.panel,
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, theme.border)
+    ) {
+        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(42.dp).background(theme.selected, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+                OxideIcon(title, theme, size = 22.dp)
+            }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(title, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 Text(detail, color = theme.muted, fontSize = 11.sp)
             }
-            OxideIcon("launch", theme, size = 18.dp)
+            OxideIcon("launch", theme, size = 20.dp)
         }
     }
 }
@@ -118,7 +127,7 @@ fun AccessRow(theme: OxideTheme, title: String, detail: String, onClick: () -> U
 fun PlaceholderScreen(theme: OxideTheme, eyebrow: String, title: String, detail: String, items: List<String>) {
     PageHeading(theme, eyebrow, title, detail)
     PanelCard(theme) {
-        Text("IN DEVELOPMENT", color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.3.sp)
+        Text("WORKSPACE", color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.3.sp)
         Spacer(Modifier.height(9.dp))
         items.forEach {
             Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -129,7 +138,7 @@ fun PlaceholderScreen(theme: OxideTheme, eyebrow: String, title: String, detail:
         }
     }
     Spacer(Modifier.height(10.dp))
-    Text("This screen follows the Oxide Edge OS workspace layout. Full service integration remains in development.", color = theme.muted, fontSize = 11.sp, lineHeight = 17.sp)
+    Text("This screen uses the unified Rustio workspace design.", color = theme.muted, fontSize = 11.sp, lineHeight = 17.sp)
 }
 
 @Composable
@@ -139,5 +148,5 @@ fun InfoLine(theme: OxideTheme, label: String, value: String) {
         Spacer(Modifier.height(3.dp))
         Text(value, color = theme.muted, fontSize = 11.sp)
     }
-    HorizontalDivider(color = theme.border.copy(alpha = 0.45f))
+    HorizontalDivider(color = theme.border.copy(alpha = 0.7f))
 }
