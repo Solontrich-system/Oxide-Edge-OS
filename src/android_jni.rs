@@ -239,3 +239,95 @@ pub extern "system" fn Java_com_oxideedgeos_app_RustBridge_nativeValidateWasm(
     };
     result_string(&mut env, output)
 }
+
+
+/// Calculate a publisher fingerprint before the user trusts the key.
+#[no_mangle]
+pub extern "system" fn Java_com_oxideedgeos_app_RustBridge_nativePublisherFingerprint(
+    mut env: JNIEnv<'_>,
+    _class: JClass<'_>,
+    public_key_hex: JString<'_>,
+) -> jstring {
+    let encoded = match read_java_string(&mut env, public_key_hex) {
+        Some(value) => value,
+        None => return result_string(&mut env, "ERROR\tInvalid publisher key".into()),
+    };
+    let output = crate::wasm_runtime::decode_public_key_hex(&encoded)
+        .map(|key| format!("OK\t{}", crate::wasm_runtime::fingerprint_public_key(&key)))
+        .unwrap_or_else(|error| format!("ERROR\t{}", wire_field(&error)));
+    result_string(&mut env, output)
+}
+
+/// Trust a publisher only after the UI confirms the displayed fingerprint.
+#[no_mangle]
+pub extern "system" fn Java_com_oxideedgeos_app_RustBridge_nativeTrustPublisher(
+    mut env: JNIEnv<'_>,
+    _class: JClass<'_>,
+    path: JString<'_>,
+    public_key_hex: JString<'_>,
+    expected_fingerprint: JString<'_>,
+) -> jstring {
+    let path = match read_java_string(&mut env, path) {
+        Some(value) => value,
+        None => return result_string(&mut env, "ERROR\tInvalid trust store path".into()),
+    };
+    let encoded = match read_java_string(&mut env, public_key_hex) {
+        Some(value) => value,
+        None => return result_string(&mut env, "ERROR\tInvalid publisher key".into()),
+    };
+    let expected = match read_java_string(&mut env, expected_fingerprint) {
+        Some(value) => value,
+        None => return result_string(&mut env, "ERROR\tMissing fingerprint confirmation".into()),
+    };
+    let result = (|| -> Result<String, String> {
+        let public_key = crate::wasm_runtime::decode_public_key_hex(&encoded)?;
+        let mut store = crate::wasm_runtime::PublisherTrustStore::load(&path)?;
+        let fingerprint = store.trust_publisher(public_key)?;
+        if fingerprint != expected {
+            return Err("Fingerprint confirmation does not match this public key".into());
+        }
+        store.save(&path)?;
+        Ok(fingerprint)
+    })();
+    let output = result
+        .map(|fingerprint| format!("OK\t{fingerprint}"))
+        .unwrap_or_else(|error| format!("ERROR\t{}", wire_field(&error)));
+    result_string(&mut env, output)
+}
+
+/// List trusted publisher fingerprints without exposing private signing material.
+#[no_mangle]
+pub extern "system" fn Java_com_oxideedgeos_app_RustBridge_nativeListTrustedPublishers(
+    mut env: JNIEnv<'_>,
+    _class: JClass<'_>,
+    path: JString<'_>,
+) -> jstring {
+    let path = match read_java_string(&mut env, path) {
+        Some(value) => value,
+        None => return result_string(&mut env, String::new()),
+    };
+    let output = crate::wasm_runtime::PublisherTrustStore::load(&path)
+        .map(|store| store.list_fingerprints().join("\n"))
+        .unwrap_or_default();
+    result_string(&mut env, output)
+}
+
+/// Revoke a trusted publisher and persist the updated public-key store.
+#[no_mangle]
+pub extern "system" fn Java_com_oxideedgeos_app_RustBridge_nativeRevokePublisher(
+    mut env: JNIEnv<'_>,
+    _class: JClass<'_>,
+    path: JString<'_>,
+    fingerprint: JString<'_>,
+) -> jboolean {
+    let path = match read_java_string(&mut env, path) { Some(value) => value, None => return 0 };
+    let fingerprint = match read_java_string(&mut env, fingerprint) { Some(value) => value, None => return 0 };
+    let result = crate::wasm_runtime::PublisherTrustStore::load(&path)
+        .and_then(|mut store| {
+            if !store.revoke_publisher(&fingerprint) {
+                return Err("Publisher fingerprint is not trusted".into());
+            }
+            store.save(&path)
+        });
+    result.is_ok() as jboolean
+}
