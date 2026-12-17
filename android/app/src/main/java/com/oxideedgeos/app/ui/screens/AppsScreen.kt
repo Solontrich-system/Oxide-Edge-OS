@@ -50,7 +50,7 @@ fun AppsScreen(theme: OxideTheme, onOpen: (String) -> Unit) {
                             val registered = RustBridge.nativeRegisterApp(app.packageName, app.label, app.packageName, true, false)
                             val launched = registered && manager.launch(app.packageName)
                             if (launched) RustBridge.nativeRequestAppOperation(app.packageName, "launch")
-                            message = if (launched) "Opened \${app.label}" else "Unable to open \${app.label}"
+                            message = if (launched) "Opened " + app.label else "Unable to open " + app.label
                         }.padding(13.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
