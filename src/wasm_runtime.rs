@@ -601,6 +601,17 @@ permissions = ["files_read"]
         assert!(runtime.run_verified(&package, &trust, &BTreeSet::new()).unwrap_err().contains("startup failed"));
     }
 
+
+    #[test]
+    fn validates_publisher_public_key_hex_and_fingerprint() {
+        let (key, _, _, _, _) = signed_package();
+        let encoded = hex_encode(&key.verifying_key().to_bytes());
+        let decoded = decode_public_key_hex(&encoded).unwrap();
+        assert_eq!(decoded, key.verifying_key().to_bytes());
+        assert_eq!(fingerprint_public_key(&decoded).len(), 64);
+        assert!(decode_public_key_hex("abcd").is_err());
+    }
+
     #[test]
     fn persists_only_trusted_public_keys() {
         let (key, _, _, _, _) = signed_package();
