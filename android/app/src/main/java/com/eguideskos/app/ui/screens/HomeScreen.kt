@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.*
 import java.io.File
 
 @Composable
-private fun HomeScreen(theme: OxideTheme, workspace: File, fileCount: Int, notice: String, onOpen: (String) -> Unit) {
+fun HomeScreen(theme: OxideTheme, workspace: File, fileCount: Int, notice: String, onOpen: (String) -> Unit) {
     PageHeading(theme, "WORKSPACE / OVERVIEW", "Welcome to Oxide Edge OS", "Your phone workspace, built around CogFS and the Rust engine.")
     PanelCard(theme, Modifier.heightIn(min = 190.dp)) {
         Text("OXIDE EDGE OS", color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
