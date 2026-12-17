@@ -107,3 +107,15 @@ The Android Sandbox screen supports publisher-key import and revocation.
 It previews the SHA-256 fingerprint before accepting a public key.
 Users must compare this fingerprint through a trusted channel.
 The publisher store starts empty until the owner adds the official key.
+
+
+## Signed .oxide package installation core
+
+The Rust package installer accepts an unpacked .oxide directory containing
+manifest.toml, app.wasm, and signature.sig. It rejects symlinks, extra files,
+unsafe app identifiers, oversized inputs, invalid modules, unknown publishers,
+and missing permission approvals. It verifies Ed25519 signatures before writing.
+It stages files inside the private apps directory, then commits by directory rename.
+The installer core is exposed as oxide_package::install_package_directory.
+The Android import screen still needs Storage Access Framework wiring and
+a per-app permission approval screen before users can install packages.
