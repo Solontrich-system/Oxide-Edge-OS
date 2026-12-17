@@ -331,3 +331,66 @@ pub extern "system" fn Java_com_oxideedgeos_app_RustBridge_nativeRevokePublisher
         });
     result.is_ok() as jboolean
 }
+
+
+/// Inspect package metadata and requested permissions without installing it.
+#[no_mangle]
+pub extern "system" fn Java_com_oxideedgeos_app_RustBridge_nativeInspectOxidePackage(
+    mut env: JNIEnv<'_>, _class: JClass<'_>, source: JString<'_>,
+) -> jstring {
+    let source = match read_java_string(&mut env, source) {
+        Some(value) => value,
+        None => return result_string(&mut env, "ERROR\\tInvalid package path".into()),
+    };
+    let result = crate::oxide_package::preview_package_directory(
+        source,
+        &crate::wasm_runtime::WasmRuntime::default(),
+    );
+    let output = match result {
+        Ok(package) => format!(
+            "OK\\t{}\\t{}\\t{}\\t{}",
+            wire_field(&package.id),
+            wire_field(&package.name),
+            wire_field(&package.version),
+            package.requested_permissions.join(",")
+        ),
+        Err(error) => format!("ERROR\\t{}", wire_field(&error)),
+    };
+    result_string(&mut env, output)
+}
+
+/// Install only after the Android permission dialog supplies explicit grants.
+#[no_mangle]
+pub extern "system" fn Java_com_oxideedgeos_app_RustBridge_nativeInstallOxidePackage(
+    mut env: JNIEnv<'_>, _class: JClass<'_>,
+    source: JString<'_>, apps_dir: JString<'_>, trust_path: JString<'_>, approvals: JString<'_>,
+) -> jstring {
+    let source = match read_java_string(&mut env, source) { Some(v) => v, None => return result_string(&mut env, "ERROR\\tInvalid source path".into()) };
+    let apps_dir = match read_java_string(&mut env, apps_dir) { Some(v) => v, None => return result_string(&mut env, "ERROR\\tInvalid apps path".into()) };
+    let trust_path = match read_java_string(&mut env, trust_path) { Some(v) => v, None => return result_string(&mut env, "ERROR\\tInvalid trust path".into()) };
+    let approvals = read_java_string(&mut env, approvals).unwrap_or_default();
+    let result = (|| -> Result<crate::oxide_package::InstalledPackage, String> {
+        use std::collections::BTreeSet;
+        let mut approved = BTreeSet::new();
+        for name in approvals.split(',').filter(|name| !name.is_empty()) {
+            let permission = match name {
+                "files_read" => crate::wasm_runtime::Permission::FilesRead,
+                "files_write" => crate::wasm_runtime::Permission::FilesWrite,
+                "network" => crate::wasm_runtime::Permission::Network,
+                "clipboard" => crate::wasm_runtime::Permission::Clipboard,
+                "notifications" => crate::wasm_runtime::Permission::Notifications,
+                _ => return Err(format!("Unknown permission approval: {name}")),
+            };
+            approved.insert(permission);
+        }
+        let trust = crate::wasm_runtime::PublisherTrustStore::load(&trust_path)?;
+        crate::oxide_package::install_package_directory(
+            source, apps_dir, &trust, &approved, &crate::wasm_runtime::WasmRuntime::default()
+        )
+    })();
+    let output = match result {
+        Ok(package) => format!("OK\\t{}\\t{}", wire_field(&package.id), package.publisher_fingerprint),
+        Err(error) => format!("ERROR\\t{}", wire_field(&error)),
+    };
+    result_string(&mut env, output)
+}
