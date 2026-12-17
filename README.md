@@ -34,8 +34,11 @@ Storage figures describe the app-private volume, not all device storage.
 
 ## Project structure
 
-- src/systeminfo.rs contains Rust system telemetry.
-- src/oxidefs.rs contains the Rust filesystem service.
+- src/systeminfo.rs collects CPU, RAM, kernel, uptime, and volume telemetry.
+- src/filemanager.rs provides the feature-level file manager API.
+- src/oxidefs.rs provides confined virtual filesystem operations.
+- src/theme.rs stores native Rust theme palettes.
+- src/storage.rs reports mounted-volume capacity.
 - android/ contains the Kotlin and Jetpack Compose application.
 - Android UI screens live in separate files under app/ui/screens/.
 - Shared UI components and theme definitions have dedicated files.
