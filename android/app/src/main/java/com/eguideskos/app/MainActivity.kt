@@ -43,8 +43,6 @@ private val palettes = listOf(
     OxideTheme("Violet", Color(0xFF120F19), Color(0xFF201A2B), Color(0xFF2D253B), Color(0xFFAE87EB), Color(0xFFA99EBB), Color(0xFF412E57), Color(0xFF53406B))
 )
 
-private val sections = listOf("Home", "Files", "Shell", "Storage", "Settings", "Apps", "System", "Themes")
-private val sectionMarks = listOf("⌂", "▤", ">_", "▦", "⚙", "◈", "ⓘ", "◐")
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
