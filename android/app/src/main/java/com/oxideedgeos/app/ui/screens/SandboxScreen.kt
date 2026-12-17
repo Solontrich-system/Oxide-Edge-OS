@@ -42,6 +42,9 @@ fun SandboxScreen(theme: OxideTheme, workspace: File) {
         "Manage isolated application storage and runtime data."
     )
 
+    PackageImportPanel(theme, manager, trustStorePath) { refresh++ }
+    Spacer(Modifier.height(12.dp))
+
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         StatCard(theme, "INSTALLED WASM APPS", installedApps.size.toString(), Modifier.weight(1f))
         StatCard(theme, "SANDBOXES", sandboxes.size.toString(), Modifier.weight(1f))
