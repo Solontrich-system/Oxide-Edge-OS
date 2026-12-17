@@ -189,6 +189,7 @@ private fun copyPackageTree(
     val entries = folder.listFiles()
     val expected = setOf("manifest.toml", "app.wasm", "signature.sig")
     require(entries.size == expected.size) { "Package folder must contain exactly three files" }
+    require(entries.mapNotNull { it.name }.toSet() == expected) { "Package folder must contain each required file once" }
     require(entries.all { it.isFile && it.name != null && it.name in expected }) {
         "Package folder contains an unexpected item or subfolder"
     }
