@@ -109,7 +109,7 @@ fun OxideEdgeOsApp(
                         refreshFiles()
                     } else notice = "File creation failed. Check the file name."
                 }, notice)
-                "Shell" -> PlaceholderScreen(theme, "EGUI SHELL", "Internal command workspace", "The Android command interface is not connected yet.", listOf("CogFS command bridge", "Command history", "Directory navigation"))
+                "Shell" -> ShellScreen(theme)
                 "Storage" -> StorageScreen(theme, workspace, files.size)
                 "Settings" -> SettingsScreen(theme, engineVersion, workspace)
                 "Apps" -> AppsScreen(theme) { target -> if (target == "Files") { section = target; refreshFiles() } else section = target }
