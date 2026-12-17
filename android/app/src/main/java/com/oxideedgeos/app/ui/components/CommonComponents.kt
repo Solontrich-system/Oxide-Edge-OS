@@ -1,34 +1,90 @@
 package com.oxideedgeos.app
 
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.*
 import androidx.compose.ui.unit.*
-import java.io.File
+
+@Composable
+fun OxideIcon(name: String, theme: OxideTheme, modifier: Modifier = Modifier, size: Dp = 20.dp) {
+    val image: ImageVector = when (name.lowercase()) {
+        "home" -> Icons.Outlined.Home
+        "files", "folder" -> Icons.Outlined.FolderOpen
+        "shell" -> Icons.Outlined.Terminal
+        "storage" -> Icons.Outlined.Storage
+        "settings" -> Icons.Outlined.Settings
+        "apps" -> Icons.Outlined.Apps
+        "system" -> Icons.Outlined.Memory
+        "themes", "palette" -> Icons.Outlined.Palette
+        "refresh" -> Icons.Outlined.Refresh
+        "launch" -> Icons.Outlined.OpenInNew
+        "add" -> Icons.Outlined.Add
+        "error" -> Icons.Outlined.ErrorOutline
+        "check" -> Icons.Outlined.CheckCircle
+        "device" -> Icons.Outlined.Devices
+        "notifications" -> Icons.Outlined.Notifications
+        "info" -> Icons.Outlined.Info
+        else -> Icons.Outlined.Circle
+    }
+    Icon(imageVector = image, contentDescription = name, tint = theme.accent, modifier = modifier.size(size))
+}
 
 @Composable
 fun PageHeading(theme: OxideTheme, eyebrow: String, title: String, subtitle: String) {
-    Text(eyebrow, color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp)
-    Spacer(Modifier.height(5.dp))
-    Text(title, color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-    Spacer(Modifier.height(5.dp))
+    val iconName = when {
+        title.contains("file", true) -> "files"
+        title.contains("shell", true) || title.contains("command", true) -> "shell"
+        title.contains("storage", true) -> "storage"
+        title.contains("setting", true) -> "settings"
+        title.contains("app", true) -> "apps"
+        title.contains("system", true) -> "system"
+        title.contains("theme", true) -> "themes"
+        else -> "home"
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            Modifier.size(42.dp).background(theme.selected, RoundedCornerShape(13.dp))
+                .border(1.dp, theme.border, RoundedCornerShape(13.dp)),
+            contentAlignment = Alignment.Center
+        ) { OxideIcon(iconName, theme, size = 22.dp) }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(eyebrow, color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp)
+            Text(title, color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+    Spacer(Modifier.height(7.dp))
     Text(subtitle, color = theme.muted, fontSize = 12.sp, lineHeight = 18.sp)
     Spacer(Modifier.height(18.dp))
 }
 
 @Composable
 fun PanelCard(theme: OxideTheme, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    val transition = rememberInfiniteTransition(label = "rustio-copper-glow")
+    val glow by transition.animateFloat(
+        initialValue = 0.42f,
+        targetValue = 0.95f,
+        animationSpec = infiniteRepeatable(tween(1500), repeatMode = RepeatMode.Reverse),
+        label = "copper-border-alpha"
+    )
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = theme.panel),
-        border = androidx.compose.foundation.BorderStroke(1.dp, theme.border.copy(alpha = 0.55f))
+        border = androidx.compose.foundation.BorderStroke(1.dp, theme.accent.copy(alpha = glow * 0.38f))
     ) {
         Column(Modifier.padding(16.dp), content = content)
     }
@@ -47,13 +103,13 @@ fun StatCard(theme: OxideTheme, label: String, value: String, modifier: Modifier
 fun AccessRow(theme: OxideTheme, title: String, detail: String, onClick: () -> Unit) {
     PanelCard(theme, Modifier.clickable(onClick = onClick)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("◈", color = theme.accent, fontSize = 18.sp)
+            OxideIcon(title, theme, size = 22.dp)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(title, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 Text(detail, color = theme.muted, fontSize = 11.sp)
             }
-            Text("›", color = theme.accent, fontSize = 23.sp)
+            OxideIcon("launch", theme, size = 18.dp)
         }
     }
 }
@@ -66,7 +122,7 @@ fun PlaceholderScreen(theme: OxideTheme, eyebrow: String, title: String, detail:
         Spacer(Modifier.height(9.dp))
         items.forEach {
             Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("◈", color = theme.accent)
+                OxideIcon("check", theme, size = 17.dp)
                 Spacer(Modifier.width(10.dp))
                 Text(it, color = Color.White, fontSize = 12.sp)
             }
