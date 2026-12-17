@@ -63,6 +63,8 @@ pub extern "system" fn Java_com_oxideedgeos_app_RustBridge_nativeRegisterApp(
     let id = match read_java_string(&mut env, id) { Some(v) => v, None => return 0 };
     let name = match read_java_string(&mut env, name) { Some(v) => v, None => return 0 };
     let package = read_java_string(&mut env, package).unwrap_or_default();
+    // Android-installed packages never enter the native Oxide app catalog.
+    if !package.is_empty() { return 0; }
     let mut app = AppInfo::new(id, name);
     app.package_name = if package.is_empty() { None } else { Some(package) };
     app.state = if installed != 0 { AppState::Installed } else { AppState::Available };
@@ -127,7 +129,27 @@ pub extern "system" fn Java_com_oxideedgeos_app_RustBridge_nativeOpenWindow(
     let id = match read_java_string(&mut env, id) { Some(v) => v, None => return 0 };
     let title = match read_java_string(&mut env, title) { Some(v) => v, None => return 0 };
     if width <= 0 || height <= 0 { return 0; }
-    windows().lock().map(|mut manager| manager.open(id, title, Position { x, y }, Size { width: width as u32, height: height as u32 }).is_ok()).unwrap_or(false) as jboolean
+    let is_shell = id.eq_ignore_ascii_case("shell");
+    if is_shell {
+        let Ok(mut catalog) = apps().lock() else { return 0; };
+        let Some(shell) = catalog.get("shell") else { return 0; };
+        match shell.state {
+            AppState::Installed | AppState::Stopped => {
+                if catalog.request("shell", AppOperation::Launch).is_err() { return 0; }
+            }
+            AppState::Running => {}
+            _ => return 0,
+        }
+    }
+    let opened = windows().lock()
+        .map(|mut manager| manager.open(id.clone(), title, Position { x, y }, Size { width: width as u32, height: height as u32 }).is_ok())
+        .unwrap_or(false);
+    if !opened && is_shell {
+        if let Ok(mut catalog) = apps().lock() {
+            let _ = catalog.request("shell", AppOperation::Stop);
+        }
+    }
+    opened as jboolean
 }
 
 #[no_mangle]
@@ -137,6 +159,7 @@ pub extern "system" fn Java_com_oxideedgeos_app_RustBridge_nativeWindowAction(
     let id = match read_java_string(&mut env, id) { Some(v) => v, None => return 0 };
     let action = match read_java_string(&mut env, action) { Some(v) => v, None => return 0 };
     let Ok(mut manager) = windows().lock() else { return 0 };
+    let is_shell = id.eq_ignore_ascii_case("shell");
     let result = match action.as_str() {
         "focus" => manager.focus(&id),
         "minimize" => manager.minimize(&id),
@@ -145,7 +168,16 @@ pub extern "system" fn Java_com_oxideedgeos_app_RustBridge_nativeWindowAction(
         "close" => manager.close(&id).map(|_| ()),
         _ => return 0,
     };
-    result.is_ok() as jboolean
+    let succeeded = result.is_ok();
+    drop(manager);
+    if succeeded && is_shell && action == "close" {
+        if let Ok(mut catalog) = apps().lock() {
+            if catalog.get("shell").is_some_and(|app| app.state == AppState::Running) {
+                let _ = catalog.request("shell", AppOperation::Stop);
+            }
+        }
+    }
+    succeeded as jboolean
 }
 
 #[no_mangle]
