@@ -11,6 +11,7 @@ object RustBridge {
     external fun nativeRegisterApp(id: String, name: String, packageName: String, installed: Boolean, systemApp: Boolean): Boolean
     external fun nativeRequestAppOperation(id: String, operation: String): Boolean
     external fun nativeListApps(): String
+    external fun nativeValidateWasm(path: String): String
 
     external fun nativeLoadSettings(path: String): String
     external fun nativeSetSetting(path: String, key: String, value: String): Boolean
