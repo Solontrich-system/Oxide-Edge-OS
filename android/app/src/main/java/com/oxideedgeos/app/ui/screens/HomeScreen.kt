@@ -32,7 +32,7 @@ fun HomeScreen(theme: OxideTheme, workspace: File, fileCount: Int, notice: Strin
             Column(Modifier.fillMaxSize().padding(19.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(48.dp).background(theme.selected, RoundedCornerShape(11.dp)), contentAlignment = Alignment.Center) {
-                        OxideIcon("shell", theme, size = 29.dp)
+                        OxideIcon("apps", theme, size = 29.dp)
                     }
                     Spacer(Modifier.width(14.dp))
                     Column {
@@ -69,7 +69,7 @@ fun HomeScreen(theme: OxideTheme, workspace: File, fileCount: Int, notice: Strin
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("Files", "Apps", "Shell", "Storage", "Settings").forEach { item ->
+                listOf("Files", "Apps", "Storage", "Settings").forEach { item ->
                     Column(Modifier.weight(1f).clickable { onOpen(item) }, horizontalAlignment = Alignment.CenterHorizontally) {
                         RustioPanel(theme, Modifier.fillMaxWidth().aspectRatio(1f)) {
                             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
