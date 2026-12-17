@@ -144,13 +144,8 @@ fun StatCard(theme: OxideTheme, label: String, value: String, modifier: Modifier
 
 @Composable
 fun AccessRow(theme: OxideTheme, title: String, detail: String, onClick: () -> Unit) {
-    Surface(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
-        color = theme.panel,
-        shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, theme.border)
-    ) {
-        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+    RustioPanel(theme, Modifier.clickable(onClick = onClick)) {
+        Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(42.dp).background(theme.selected, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
                 OxideIcon(title, theme, size = 22.dp)
             }
@@ -163,7 +158,6 @@ fun AccessRow(theme: OxideTheme, title: String, detail: String, onClick: () -> U
         }
     }
 }
-
 @Composable
 fun PlaceholderScreen(theme: OxideTheme, eyebrow: String, title: String, detail: String, items: List<String>) {
     PageHeading(theme, eyebrow, title, detail)
