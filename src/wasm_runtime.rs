@@ -59,7 +59,9 @@ struct HostState {
 /// A verified package token. Its fields stay private to prevent forged tokens.
 #[derive(Debug)]
 pub struct VerifiedPackage {
+    manifest: Vec<u8>,
     wasm: Vec<u8>,
+    signature: Vec<u8>,
     publisher_fingerprint: String,
 }
 
@@ -137,7 +139,9 @@ impl PublisherTrustStore {
         }
 
         Ok(VerifiedPackage {
+            manifest: manifest.to_vec(),
             wasm: wasm.to_vec(),
+            signature: signature_bytes.to_vec(),
             publisher_fingerprint: publisher_fingerprint.to_string(),
         })
     }
@@ -223,8 +227,22 @@ impl WasmRuntime {
     }
 
     /// Execute only a package token produced by PublisherTrustStore.
-    pub fn run_verified(&self, package: &VerifiedPackage) -> Result<ExecutionReport, String> {
-        let report = self.execute_bytes(&package.wasm)?;
+    pub fn run_verified(
+        &self,
+        package: &VerifiedPackage,
+        trust_store: &PublisherTrustStore,
+        approved_permissions: &BTreeSet<Permission>,
+    ) -> Result<ExecutionReport, String> {
+        // Recheck trust and permission grants at every launch, including after revocation.
+        let current = trust_store.verify_package(
+            &package.publisher_fingerprint,
+            &package.manifest,
+            &package.wasm,
+            &package.signature,
+            approved_permissions,
+            self.config.max_module_bytes,
+        )?;
+        let report = self.execute_bytes(&current.wasm)?;
         Ok(ExecutionReport {
             publisher_fingerprint: package.publisher_fingerprint.clone(),
             ..report
@@ -426,7 +444,7 @@ version = "1.0.0"
         let imported_signature = key.sign(&payload).to_bytes();
         let approved = BTreeSet::new();
         let package = store.verify_package(&fingerprint, &manifest, imported, &imported_signature, &approved, 1024).unwrap();
-        assert!(WasmRuntime::default().run_verified(&package).unwrap_err().contains("imports are disabled"));
+        assert!(WasmRuntime::default().run_verified(&package, &store, &BTreeSet::new()).unwrap_err().contains("imports are disabled"));
         assert!(!signature.is_empty());
     }
 
@@ -470,7 +488,7 @@ permissions = ["files_read"]
         let mut store = PublisherTrustStore::new();
         let fingerprint = store.trust_publisher(key.verifying_key().to_bytes()).unwrap();
         let package = store.verify_package(&fingerprint, &manifest, &wasm, &signature, &BTreeSet::new(), 1024).unwrap();
-        let report = WasmRuntime::default().run_verified(&package).unwrap();
+        let report = WasmRuntime::default().run_verified(&package, &store, &approved).unwrap();
         assert_eq!(report.entry_point, "main");
         assert_eq!(report.publisher_fingerprint, fingerprint);
         assert!(report.fuel_remaining < RuntimeConfig::default().fuel_limit);
@@ -491,7 +509,7 @@ permissions = ["files_read"]
         let fingerprint = trust.trust_publisher(key.verifying_key().to_bytes()).unwrap();
         let package = trust.verify_package(&fingerprint, &manifest, wasm, &signature, &BTreeSet::new(), 1024).unwrap();
         let runtime = WasmRuntime::new(RuntimeConfig { fuel_limit: 100, ..RuntimeConfig::default() });
-        assert!(runtime.run_verified(&package).unwrap_err().contains("execution crashed"));
+        assert!(runtime.run_verified(&package, &trust, &BTreeSet::new()).unwrap_err().contains("execution crashed"));
     }
 
     #[test]
@@ -508,7 +526,7 @@ permissions = ["files_read"]
         let mut trust = PublisherTrustStore::new();
         let fingerprint = trust.trust_publisher(key.verifying_key().to_bytes()).unwrap();
         let package = trust.verify_package(&fingerprint, &manifest, wasm, &signature, &BTreeSet::new(), 1024).unwrap();
-        assert!(WasmRuntime::default().run_verified(&package).is_err());
+        assert!(WasmRuntime::default().run_verified(&package, &store, &BTreeSet::new()).is_err());
     }
 
     #[test]
