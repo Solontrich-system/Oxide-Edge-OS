@@ -434,8 +434,10 @@ private fun SystemScreen(theme: OxideTheme, engineVersion: String) {
         theme,
         "OXIDE EDGE OS / LIVE DIAGNOSTICS",
         "System information",
-        "Live hardware, Android runtime, memory and app storage readings."
+        "Live hardware, Android runtime, memory and device storage readings."
     )
+    Text("LIVE UPDATE · SAMPLE $refreshTick", color = theme.accent, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+    Spacer(Modifier.height(12.dp))
 
     Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
         StatCard(
@@ -474,7 +476,7 @@ private fun SystemScreen(theme: OxideTheme, engineVersion: String) {
             fontSize = 11.sp
         )
         Spacer(Modifier.height(15.dp))
-        Text("APP STORAGE", color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+        Text("INTERNAL STORAGE", color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
         Spacer(Modifier.height(9.dp))
         LinearProgressIndicator(
             progress = { storagePercent.coerceIn(0f, 1f) },
@@ -484,7 +486,7 @@ private fun SystemScreen(theme: OxideTheme, engineVersion: String) {
         )
         Spacer(Modifier.height(7.dp))
         Text(
-            "${formatter.formatShortFileSize(context, freeStorage)} available of ${formatter.formatShortFileSize(context, totalStorage)} app volume",
+            "${formatter.formatShortFileSize(context, freeStorage)} available of ${formatter.formatShortFileSize(context, totalStorage)} internal storage volume",
             color = theme.muted,
             fontSize = 11.sp
         )
@@ -511,7 +513,7 @@ private fun SystemScreen(theme: OxideTheme, engineVersion: String) {
         InfoLine(theme, "Workspace", context.filesDir.absolutePath)
         InfoLine(theme, "Application package", context.packageName)
         Text(
-            "Readings refresh every five seconds. Storage reports this app's private volume.",
+            "Readings refresh every five seconds. Storage reports the shared internal storage volume.",
             color = theme.muted,
             fontSize = 10.sp,
             lineHeight = 15.sp
