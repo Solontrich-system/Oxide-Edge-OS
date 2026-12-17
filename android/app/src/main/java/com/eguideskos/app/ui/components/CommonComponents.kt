@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.*
 import java.io.File
 
 @Composable
-private fun PageHeading(theme: OxideTheme, eyebrow: String, title: String, subtitle: String) {
+fun PageHeading(theme: OxideTheme, eyebrow: String, title: String, subtitle: String) {
     Text(eyebrow, color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp)
     Spacer(Modifier.height(5.dp))
     Text(title, color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
@@ -23,7 +23,7 @@ private fun PageHeading(theme: OxideTheme, eyebrow: String, title: String, subti
 }
 
 @Composable
-private fun PanelCard(theme: OxideTheme, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+fun PanelCard(theme: OxideTheme, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
@@ -35,7 +35,7 @@ private fun PanelCard(theme: OxideTheme, modifier: Modifier = Modifier, content:
 }
 
 @Composable
-private fun StatCard(theme: OxideTheme, label: String, value: String, modifier: Modifier = Modifier) {
+fun StatCard(theme: OxideTheme, label: String, value: String, modifier: Modifier = Modifier) {
     PanelCard(theme, modifier) {
         Text(label, color = theme.muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
         Spacer(Modifier.height(5.dp))
@@ -44,7 +44,7 @@ private fun StatCard(theme: OxideTheme, label: String, value: String, modifier: 
 }
 
 @Composable
-private fun AccessRow(theme: OxideTheme, title: String, detail: String, onClick: () -> Unit) {
+fun AccessRow(theme: OxideTheme, title: String, detail: String, onClick: () -> Unit) {
     PanelCard(theme, Modifier.clickable(onClick = onClick)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("◈", color = theme.accent, fontSize = 18.sp)
@@ -59,7 +59,7 @@ private fun AccessRow(theme: OxideTheme, title: String, detail: String, onClick:
 }
 
 @Composable
-private fun PlaceholderScreen(theme: OxideTheme, eyebrow: String, title: String, detail: String, items: List<String>) {
+fun PlaceholderScreen(theme: OxideTheme, eyebrow: String, title: String, detail: String, items: List<String>) {
     PageHeading(theme, eyebrow, title, detail)
     PanelCard(theme) {
         Text("IN DEVELOPMENT", color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.3.sp)
@@ -77,7 +77,7 @@ private fun PlaceholderScreen(theme: OxideTheme, eyebrow: String, title: String,
 }
 
 @Composable
-private fun InfoLine(theme: OxideTheme, label: String, value: String) {
+fun InfoLine(theme: OxideTheme, label: String, value: String) {
     Column(Modifier.fillMaxWidth().padding(vertical = 7.dp)) {
         Text(label.uppercase(), color = theme.accent, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
         Spacer(Modifier.height(3.dp))
