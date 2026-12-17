@@ -487,7 +487,8 @@ permissions = ["files_read"]
         let (key, manifest, wasm, signature, _) = signed_package();
         let mut store = PublisherTrustStore::new();
         let fingerprint = store.trust_publisher(key.verifying_key().to_bytes()).unwrap();
-        let package = store.verify_package(&fingerprint, &manifest, &wasm, &signature, &BTreeSet::new(), 1024).unwrap();
+        let approved = BTreeSet::new();
+        let package = store.verify_package(&fingerprint, &manifest, &wasm, &signature, &approved, 1024).unwrap();
         let report = WasmRuntime::default().run_verified(&package, &store, &approved).unwrap();
         assert_eq!(report.entry_point, "main");
         assert_eq!(report.publisher_fingerprint, fingerprint);
@@ -526,13 +527,69 @@ permissions = ["files_read"]
         let mut trust = PublisherTrustStore::new();
         let fingerprint = trust.trust_publisher(key.verifying_key().to_bytes()).unwrap();
         let package = trust.verify_package(&fingerprint, &manifest, wasm, &signature, &BTreeSet::new(), 1024).unwrap();
-        assert!(WasmRuntime::default().run_verified(&package, &store, &BTreeSet::new()).is_err());
+        assert!(WasmRuntime::default().run_verified(&package, &trust, &BTreeSet::new()).is_err());
     }
 
     #[test]
     fn rejects_modules_over_the_configured_size() {
         let runtime = WasmRuntime::new(RuntimeConfig { max_module_bytes: 4, ..RuntimeConfig::default() });
         assert!(runtime.validate_bytes(b"12345").unwrap_err().contains("size limit"));
+    }
+
+
+    #[test]
+    fn revocation_blocks_previously_verified_packages() {
+        let (key, manifest, wasm, signature, _) = signed_package();
+        let mut trust = PublisherTrustStore::new();
+        let fingerprint = trust.trust_publisher(key.verifying_key().to_bytes()).unwrap();
+        let package = trust.verify_package(&fingerprint, &manifest, &wasm, &signature, &BTreeSet::new(), 1024).unwrap();
+        trust.revoke_publisher(&fingerprint);
+        assert!(WasmRuntime::default().run_verified(&package, &trust, &BTreeSet::new())
+            .unwrap_err().contains("Publisher is not trusted"));
+    }
+
+    #[test]
+    fn permission_revocation_blocks_previously_verified_packages() {
+        let (key, _, wasm, _, _) = signed_package();
+        let manifest = br#"id = "sample"
+name = "Sample"
+version = "1.0.0"
+permissions = ["files_read"]
+"#;
+        let mut payload = Vec::new();
+        payload.extend_from_slice(SIGNING_DOMAIN);
+        payload.extend_from_slice(&(manifest.len() as u64).to_le_bytes());
+        payload.extend_from_slice(manifest);
+        payload.extend_from_slice(&(wasm.len() as u64).to_le_bytes());
+        payload.extend_from_slice(&wasm);
+        let signature = key.sign(&payload).to_bytes();
+        let mut trust = PublisherTrustStore::new();
+        let fingerprint = trust.trust_publisher(key.verifying_key().to_bytes()).unwrap();
+        let approved = [Permission::FilesRead].into_iter().collect();
+        let package = trust.verify_package(&fingerprint, manifest, &wasm, &signature, &approved, 1024).unwrap();
+        assert!(WasmRuntime::default().run_verified(&package, &trust, &BTreeSet::new())
+            .unwrap_err().contains("Permission approval required"));
+    }
+
+    #[test]
+    fn enforces_linear_memory_limit_during_instantiation() {
+        let (key, manifest, _, _, _) = signed_package();
+        let wasm = br#"(module (memory 2) (func (export "main")))"#;
+        let mut payload = Vec::new();
+        payload.extend_from_slice(SIGNING_DOMAIN);
+        payload.extend_from_slice(&(manifest.len() as u64).to_le_bytes());
+        payload.extend_from_slice(&manifest);
+        payload.extend_from_slice(&(wasm.len() as u64).to_le_bytes());
+        payload.extend_from_slice(wasm);
+        let signature = key.sign(&payload).to_bytes();
+        let mut trust = PublisherTrustStore::new();
+        let fingerprint = trust.trust_publisher(key.verifying_key().to_bytes()).unwrap();
+        let package = trust.verify_package(&fingerprint, &manifest, wasm, &signature, &BTreeSet::new(), 1024).unwrap();
+        let runtime = WasmRuntime::new(RuntimeConfig {
+            memory_limit_bytes: 64 * 1024,
+            ..RuntimeConfig::default()
+        });
+        assert!(runtime.run_verified(&package, &trust, &BTreeSet::new()).unwrap_err().contains("startup failed"));
     }
 
     #[test]
