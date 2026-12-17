@@ -19,10 +19,21 @@ fun SandboxScreen(theme: OxideTheme, workspace: File) {
     val manager = remember(workspace) { WorkspaceManager(workspace).also { it.initialize() } }
     val scope = rememberCoroutineScope()
     var validation by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var publisherKey by remember { mutableStateOf("") }
+    var previewFingerprint by remember { mutableStateOf("") }
+    var publisherMessage by remember { mutableStateOf("") }
+    var trustedPublishers by remember { mutableStateOf(emptyList<String>()) }
+    val trustStorePath = remember(manager) { File(manager.publishersDirectory, "trusted.keys").absolutePath }
     var refresh by remember { mutableIntStateOf(0) }
     val installedApps = remember(refresh, manager) { manager.installedApplications() }
     val sandboxes = remember(refresh, manager) { manager.sandboxDirectories() }
     val totalBytes = remember(refresh, manager) { manager.directoryBytes(manager.sandboxesDirectory) }
+
+    LaunchedEffect(trustStorePath) {
+        trustedPublishers = withContext(Dispatchers.IO) {
+            RustBridge.nativeListTrustedPublishers(trustStorePath).lines().filter { it.isNotBlank() }
+        }
+    }
 
     PageHeading(
         theme,
@@ -53,6 +64,92 @@ fun SandboxScreen(theme: OxideTheme, workspace: File) {
             OxideIcon("refresh", theme, size = 16.dp)
             Spacer(Modifier.width(6.dp))
             Text("Refresh")
+        }
+    }
+
+
+    Spacer(Modifier.height(12.dp))
+    PanelCard(theme) {
+        Text("TRUSTED PUBLISHERS", color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
+        Spacer(Modifier.height(6.dp))
+        Text(
+            "Check a publisher fingerprint through a trusted channel before adding its key.",
+            color = theme.muted,
+            fontSize = 11.sp,
+            lineHeight = 16.sp
+        )
+        Spacer(Modifier.height(8.dp))
+        OutlinedTextField(
+            value = publisherKey,
+            onValueChange = {
+                publisherKey = it.filter { char -> char.isDigit() || char.lowercaseChar() in 'a'..'f' }
+                previewFingerprint = ""
+                publisherMessage = ""
+            },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("Ed25519 public key, hexadecimal") },
+            singleLine = true
+        )
+        Spacer(Modifier.height(8.dp))
+        OutlinedButton(
+            onClick = {
+                scope.launch {
+                    val result = withContext(Dispatchers.IO) {
+                        RustBridge.nativePublisherFingerprint(publisherKey.trim())
+                    }
+                    previewFingerprint = if (result.startsWith("OK\t")) result.substringAfter('\t') else ""
+                    publisherMessage = result.replace('\t', ' ')
+                }
+            },
+            enabled = publisherKey.length == 64
+        ) {
+            Text("Preview fingerprint")
+        }
+        if (previewFingerprint.isNotEmpty()) {
+            Text("Confirm this fingerprint before trusting the key:", color = theme.muted, fontSize = 10.sp)
+            Text(previewFingerprint, color = Color.White, fontSize = 10.sp)
+            OutlinedButton(
+                onClick = {
+                    scope.launch {
+                        val result = withContext(Dispatchers.IO) {
+                            RustBridge.nativeTrustPublisher(trustStorePath, publisherKey.trim(), previewFingerprint)
+                        }
+                        publisherMessage = result.replace('\t', ' ')
+                        if (result.startsWith("OK\t")) {
+                            trustedPublishers = withContext(Dispatchers.IO) {
+                                RustBridge.nativeListTrustedPublishers(trustStorePath).lines().filter { it.isNotBlank() }
+                            }
+                            publisherKey = ""
+                            previewFingerprint = ""
+                        }
+                    }
+                }
+            ) {
+                Text("Trust this publisher")
+            }
+        }
+        if (publisherMessage.isNotBlank()) {
+            Text(publisherMessage, color = if (publisherMessage.startsWith("OK")) theme.accent else Color(0xFFFF7777), fontSize = 10.sp)
+        }
+        Spacer(Modifier.height(8.dp))
+        if (trustedPublishers.isEmpty()) {
+            Text("No publisher keys are trusted yet.", color = theme.muted, fontSize = 11.sp)
+        } else {
+            trustedPublishers.forEach { fingerprint ->
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(fingerprint, color = Color.White, fontSize = 9.sp, modifier = Modifier.weight(1f))
+                    TextButton(onClick = {
+                        scope.launch {
+                            val revoked = withContext(Dispatchers.IO) {
+                                RustBridge.nativeRevokePublisher(trustStorePath, fingerprint)
+                            }
+                            if (revoked) trustedPublishers = trustedPublishers - fingerprint
+                        }
+                    }) {
+                        Text("Revoke", color = Color(0xFFFF7777), fontSize = 10.sp)
+                    }
+                }
+            }
         }
     }
 
