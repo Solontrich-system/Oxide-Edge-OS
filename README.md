@@ -30,6 +30,8 @@ Download the `oxide-edge-os-android-arm64-signed` artifact for installation.
 - Private workspace folders for app packages, sandbox data, publisher keys, and logs.
 - Per-app sandbox folders split into files, cache, and config.
 - Sandbox screen showing installed WASM package metadata and storage usage.
+- Wasmi 2.0.6 runtime core with module validation, isolated stores, fuel metering, and memory limits.
+- Android JNI bridge for validating local WASM modules from the Sandbox screen.
 - Confined virtual paths backed by app-private storage.
 - ARM64 Android APK build pipeline.
 
@@ -37,7 +39,12 @@ The Android app creates its workspace below Context.filesDir/workspace.
 Android retains this private workspace between launches and removes it on uninstall.
 The Sandbox screen reads package metadata from workspace/apps and reports sandbox folders.
 Each sandbox folder uses files, cache, and config subdirectories.
-WASM execution, signing enforcement, and live runtime controls require the runtime layer.
+The Wasmi runtime validates modules before execution and creates a fresh Store per run.
+Each Store receives a fuel budget and a bounded linear-memory allocation.
+Modules receive no host imports, filesystem access, networking, or Android APIs.
+The Android Sandbox screen exposes module validation through the Rust JNI bridge.
+App launch remains disabled until publisher signature verification and permission approval exist.
+The first runtime entry points are exported _start or main functions with () -> () signatures.
 The Rust app catalog includes Shell and Oxide Sandbox as protected built-in entries.
 
 The Rust engine reads Linux procfs and filesystem statistics every five seconds.
@@ -54,6 +61,7 @@ Storage figures describe the app-private volume, not all device storage.
 - src/settings.rs stores typed preferences with atomic file persistence.
 - src/windowmanager.rs manages window geometry, focus, stacking, and state transitions.
 - src/notifications.rs manages notification history, unread counts, and dismissal.
+- src/wasm_runtime.rs validates and executes isolated WebAssembly modules with Wasmi.
 
 The app manager exposes requests for the Android shell to execute. It does not
 install or launch Android packages by itself. The notification center stores
@@ -67,3 +75,35 @@ in-process notifications. Android notification delivery needs a platform bridge.
 
 Oxide Edge OS runs as an Android application. It does not replace Android.
 Android controls hardware access, app permissions, and process isolation.
+
+
+## Wasmi package security
+
+Oxide validates WebAssembly modules without running them.
+Execution requires a VerifiedPackage returned by PublisherTrustStore.
+Publisher keys must be trusted separately from package contents.
+Never trust a public key supplied inside an imported package.
+
+The Ed25519 signature covers a domain separator, manifest length,
+exact manifest bytes, WASM length, and exact WASM bytes.
+The signature file contains the raw 64-byte Ed25519 signature.
+The publisher public key stays in the app-private trust store.
+The trust store stores public keys only and supports key revocation.
+
+The manifest permissions field accepts files_read, files_write, network,
+clipboard, and notifications. Every requested permission needs approval.
+No host imports are currently implemented, even after approval.
+WASM start sections are rejected to prevent pre-entry execution.
+Fuel, memory, table, instance, recursion, stack, and module-size limits apply.
+
+
+Publisher trust starts empty. Oxide's official public signing key still needs
+to be supplied and verified by the project owner before official packages
+receive automatic trust. Do not insert a placeholder or generated key.
+The runtime rechecks publisher trust and permission approval on every launch,
+so revoking a key or permission blocks previously verified packages.
+
+The Android Sandbox screen supports publisher-key import and revocation.
+It previews the SHA-256 fingerprint before accepting a public key.
+Users must compare this fingerprint through a trusted channel.
+The publisher store starts empty until the owner adds the official key.

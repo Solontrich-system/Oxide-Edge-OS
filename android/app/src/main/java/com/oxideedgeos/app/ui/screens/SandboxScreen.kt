@@ -10,14 +10,30 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun SandboxScreen(theme: OxideTheme, workspace: File) {
     val manager = remember(workspace) { WorkspaceManager(workspace).also { it.initialize() } }
+    val scope = rememberCoroutineScope()
+    var validation by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var publisherKey by remember { mutableStateOf("") }
+    var previewFingerprint by remember { mutableStateOf("") }
+    var publisherMessage by remember { mutableStateOf("") }
+    var trustedPublishers by remember { mutableStateOf(emptyList<String>()) }
+    val trustStorePath = remember(manager) { File(manager.publishersDirectory, "trusted.keys").absolutePath }
     var refresh by remember { mutableIntStateOf(0) }
     val installedApps = remember(refresh, manager) { manager.installedApplications() }
     val sandboxes = remember(refresh, manager) { manager.sandboxDirectories() }
     val totalBytes = remember(refresh, manager) { manager.directoryBytes(manager.sandboxesDirectory) }
+
+    LaunchedEffect(trustStorePath) {
+        trustedPublishers = withContext(Dispatchers.IO) {
+            RustBridge.nativeListTrustedPublishers(trustStorePath).lines().filter { it.isNotBlank() }
+        }
+    }
 
     PageHeading(
         theme,
@@ -51,6 +67,92 @@ fun SandboxScreen(theme: OxideTheme, workspace: File) {
         }
     }
 
+
+    Spacer(Modifier.height(12.dp))
+    PanelCard(theme) {
+        Text("TRUSTED PUBLISHERS", color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
+        Spacer(Modifier.height(6.dp))
+        Text(
+            "Check a publisher fingerprint through a trusted channel before adding its key.",
+            color = theme.muted,
+            fontSize = 11.sp,
+            lineHeight = 16.sp
+        )
+        Spacer(Modifier.height(8.dp))
+        OutlinedTextField(
+            value = publisherKey,
+            onValueChange = {
+                publisherKey = it.filter { char -> char in '0'..'9' || char.lowercaseChar() in 'a'..'f' }
+                previewFingerprint = ""
+                publisherMessage = ""
+            },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("Ed25519 public key, hexadecimal") },
+            singleLine = true
+        )
+        Spacer(Modifier.height(8.dp))
+        OutlinedButton(
+            onClick = {
+                scope.launch {
+                    val result = withContext(Dispatchers.IO) {
+                        RustBridge.nativePublisherFingerprint(publisherKey.trim())
+                    }
+                    previewFingerprint = if (result.startsWith("OK\t")) result.substringAfter('\t') else ""
+                    publisherMessage = result.replace('\t', ' ')
+                }
+            },
+            enabled = publisherKey.length == 64
+        ) {
+            Text("Preview fingerprint")
+        }
+        if (previewFingerprint.isNotEmpty()) {
+            Text("Confirm this fingerprint before trusting the key:", color = theme.muted, fontSize = 10.sp)
+            Text(previewFingerprint, color = Color.White, fontSize = 10.sp)
+            OutlinedButton(
+                onClick = {
+                    scope.launch {
+                        val result = withContext(Dispatchers.IO) {
+                            RustBridge.nativeTrustPublisher(trustStorePath, publisherKey.trim(), previewFingerprint)
+                        }
+                        publisherMessage = result.replace('\t', ' ')
+                        if (result.startsWith("OK\t")) {
+                            trustedPublishers = withContext(Dispatchers.IO) {
+                                RustBridge.nativeListTrustedPublishers(trustStorePath).lines().filter { it.isNotBlank() }
+                            }
+                            publisherKey = ""
+                            previewFingerprint = ""
+                        }
+                    }
+                }
+            ) {
+                Text("Trust this publisher")
+            }
+        }
+        if (publisherMessage.isNotBlank()) {
+            Text(publisherMessage, color = if (publisherMessage.startsWith("OK")) theme.accent else Color(0xFFFF7777), fontSize = 10.sp)
+        }
+        Spacer(Modifier.height(8.dp))
+        if (trustedPublishers.isEmpty()) {
+            Text("No publisher keys are trusted yet.", color = theme.muted, fontSize = 11.sp)
+        } else {
+            trustedPublishers.forEach { fingerprint ->
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(fingerprint, color = Color.White, fontSize = 9.sp, modifier = Modifier.weight(1f))
+                    TextButton(onClick = {
+                        scope.launch {
+                            val revoked = withContext(Dispatchers.IO) {
+                                RustBridge.nativeRevokePublisher(trustStorePath, fingerprint)
+                            }
+                            if (revoked) trustedPublishers = trustedPublishers - fingerprint
+                        }
+                    }) {
+                        Text("Revoke", color = Color(0xFFFF7777), fontSize = 10.sp)
+                    }
+                }
+            }
+        }
+    }
+
     Spacer(Modifier.height(12.dp))
     PanelCard(theme) {
         Text("INSTALLED WASM APPLICATIONS", color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
@@ -66,8 +168,26 @@ fun SandboxScreen(theme: OxideTheme, workspace: File) {
                     Column(Modifier.weight(1f)) {
                         Text(app.id, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                         Text("app.wasm · ${formatBytes(app.wasmBytes)}", color = theme.muted, fontSize = 10.sp)
+                        validation[app.id]?.let { result ->
+                            Text(result, color = if (result.startsWith("OK")) theme.accent else Color(0xFFFF7777), fontSize = 10.sp)
+                        }
                     }
-                    Text("Installed", color = theme.accent, fontSize = 10.sp)
+                    OutlinedButton(
+                        onClick = {
+                            val wasm = File(app.manifest.parentFile, "app.wasm")
+                            validation = validation + (app.id to "Checking module…")
+                            scope.launch {
+                                val result = withContext(Dispatchers.IO) {
+                                    runCatching { RustBridge.nativeValidateWasm(wasm.absolutePath) }
+                                        .getOrElse { "ERROR\t${it.message ?: "Validation failed"}" }
+                                }
+                                validation = validation + (app.id to result.replace('\t', ' '))
+                            }
+                        },
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                    ) {
+                        Text("Validate", fontSize = 10.sp)
+                    }
                 }
                 HorizontalDivider(color = theme.border.copy(alpha = 0.5f))
             }
@@ -104,7 +224,8 @@ fun SandboxScreen(theme: OxideTheme, workspace: File) {
         SecurityLine(theme, "Workspace isolation", "App-private Android storage")
         SecurityLine(theme, "App data", "Separate directory per app")
         SecurityLine(theme, "External access", "No broad storage permission")
-        SecurityLine(theme, "Execution", "WASM runtime integration pending")
+        SecurityLine(theme, "WASM engine", "Wasmi validation and execution core added")
+        SecurityLine(theme, "App launch", "Package verification flow still required")
     }
 }
 
