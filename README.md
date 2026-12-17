@@ -102,3 +102,8 @@ to be supplied and verified by the project owner before official packages
 receive automatic trust. Do not insert a placeholder or generated key.
 The runtime rechecks publisher trust and permission approval on every launch,
 so revoking a key or permission blocks previously verified packages.
+
+The Android Sandbox screen supports publisher-key import and revocation.
+It previews the SHA-256 fingerprint before accepting a public key.
+Users must compare this fingerprint through a trusted channel.
+The publisher store starts empty until the owner adds the official key.
