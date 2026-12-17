@@ -12,6 +12,10 @@ object RustBridge {
     external fun nativeRequestAppOperation(id: String, operation: String): Boolean
     external fun nativeListApps(): String
     external fun nativeValidateWasm(path: String): String
+    external fun nativePublisherFingerprint(publicKeyHex: String): String
+    external fun nativeTrustPublisher(path: String, publicKeyHex: String, expectedFingerprint: String): String
+    external fun nativeListTrustedPublishers(path: String): String
+    external fun nativeRevokePublisher(path: String, fingerprint: String): Boolean
 
     external fun nativeLoadSettings(path: String): String
     external fun nativeSetSetting(path: String, key: String, value: String): Boolean
