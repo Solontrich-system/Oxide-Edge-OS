@@ -30,6 +30,8 @@ Download the `oxide-edge-os-android-arm64-signed` artifact for installation.
 - Private workspace folders for app packages, sandbox data, publisher keys, and logs.
 - Per-app sandbox folders split into files, cache, and config.
 - Sandbox screen showing installed WASM package metadata and storage usage.
+- Wasmi 2.0.6 runtime core with module validation, isolated stores, fuel metering, and memory limits.
+- Android JNI bridge for validating local WASM modules from the Sandbox screen.
 - Confined virtual paths backed by app-private storage.
 - ARM64 Android APK build pipeline.
 
@@ -37,7 +39,12 @@ The Android app creates its workspace below Context.filesDir/workspace.
 Android retains this private workspace between launches and removes it on uninstall.
 The Sandbox screen reads package metadata from workspace/apps and reports sandbox folders.
 Each sandbox folder uses files, cache, and config subdirectories.
-WASM execution, signing enforcement, and live runtime controls require the runtime layer.
+The Wasmi runtime validates modules before execution and creates a fresh Store per run.
+Each Store receives a fuel budget and a bounded linear-memory allocation.
+Modules receive no host imports, filesystem access, networking, or Android APIs.
+The Android Sandbox screen exposes module validation through the Rust JNI bridge.
+App launch remains disabled until publisher signature verification and permission approval exist.
+The first runtime entry points are exported _start or main functions with () -> () signatures.
 The Rust app catalog includes Shell and Oxide Sandbox as protected built-in entries.
 
 The Rust engine reads Linux procfs and filesystem statistics every five seconds.
@@ -54,6 +61,7 @@ Storage figures describe the app-private volume, not all device storage.
 - src/settings.rs stores typed preferences with atomic file persistence.
 - src/windowmanager.rs manages window geometry, focus, stacking, and state transitions.
 - src/notifications.rs manages notification history, unread counts, and dismissal.
+- src/wasm_runtime.rs validates and executes isolated WebAssembly modules with Wasmi.
 
 The app manager exposes requests for the Android shell to execute. It does not
 install or launch Android packages by itself. The notification center stores
