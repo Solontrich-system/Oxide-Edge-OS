@@ -80,7 +80,7 @@ impl PublisherTrustStore {
     pub fn trust_publisher(&mut self, public_key: [u8; 32]) -> Result<String, String> {
         let key = VerifyingKey::from_bytes(&public_key)
             .map_err(|error| format!("Invalid publisher public key: {error}"))?;
-        let fingerprint = fingerprint(&public_key);
+        let fingerprint = fingerprint_public_key(&public_key);
         self.publishers.insert(fingerprint.clone(), key);
         Ok(fingerprint)
     }
@@ -91,6 +91,10 @@ impl PublisherTrustStore {
 
     pub fn contains(&self, fingerprint: &str) -> bool {
         self.publishers.contains_key(fingerprint)
+    }
+
+    pub fn list_fingerprints(&self) -> Vec<String> {
+        self.publishers.keys().cloned().collect()
     }
 
     /// Verify the signature and require approval for every requested permission.
@@ -361,7 +365,7 @@ fn parse_manifest_permissions(manifest: &[u8]) -> Result<BTreeSet<Permission>, S
     Ok(permissions)
 }
 
-fn fingerprint(public_key: &[u8; 32]) -> String {
+pub fn fingerprint_public_key(public_key: &[u8; 32]) -> String {
     let digest = Sha256::digest(public_key);
     hex_encode(&digest)
 }
@@ -391,7 +395,7 @@ fn hex_decode(value: &str) -> Result<Vec<u8>, String> {
     Ok(output)
 }
 
-fn temporary_path(path: &Path) -> PathBuf {
+pub fn decode_public_key_hex(value: &str) -> Result<[u8; 32], String> {\n    let bytes = hex_decode(value)?;\n    bytes.try_into().map_err(|_| "Ed25519 public key must contain exactly 32 bytes".into())\n}\n\nfn temporary_path(path: &Path) -> PathBuf {
     let mut name = path.as_os_str().to_os_string();
     name.push(".tmp");
     PathBuf::from(name)
