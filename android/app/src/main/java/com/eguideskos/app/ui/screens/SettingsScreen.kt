@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.*
 import java.io.File
 
 @Composable
-private fun SettingsScreen(theme: OxideTheme, engineVersion: String, workspace: File) {
+fun SettingsScreen(theme: OxideTheme, engineVersion: String, workspace: File) {
     PageHeading(theme, "SYSTEM / CONFIGURATION", "Settings", "Oxide Edge OS environment and engine details.")
     PanelCard(theme) {
         InfoLine(theme, "Rust engine", engineVersion)
