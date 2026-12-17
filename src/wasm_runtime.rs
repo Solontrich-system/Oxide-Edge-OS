@@ -58,14 +58,31 @@ impl WasmRuntime {
             .map_err(|error| format!("WASM validation failed: {error}"))
     }
 
+    /// Read and validate a local module after checking its size on disk.
+    pub fn validate_file(&self, path: impl AsRef<Path>) -> Result<(), String> {
+        let bytes = self.read_module_file(path.as_ref())?;
+        self.validate_bytes(&bytes)
+    }
+
     /// Load, validate, instantiate, and run an app from a local WASM file.
     ///
     /// Only modules without imports are accepted in this first runtime stage.
     /// The app entry point must export `_start` or `main` as () -> ().
     pub fn run_file(&self, path: impl AsRef<Path>) -> Result<ExecutionReport, String> {
-        let bytes = fs::read(path.as_ref())
-            .map_err(|error| format!("Unable to read WASM application: {error}"))?;
+        let bytes = self.read_module_file(path.as_ref())?;
         self.execute_bytes(&bytes)
+    }
+
+    fn read_module_file(&self, path: &Path) -> Result<Vec<u8>, String> {
+        let metadata = fs::metadata(path)
+            .map_err(|error| format!("Unable to inspect WASM application: {error}"))?;
+        if metadata.len() > self.config.max_module_bytes as u64 {
+            return Err(format!(
+                "WASM module exceeds the {} byte size limit",
+                self.config.max_module_bytes
+            ));
+        }
+        fs::read(path).map_err(|error| format!("Unable to read WASM application: {error}"))
     }
 
     /// Execute module bytes in a fresh, isolated Wasmi Store.
