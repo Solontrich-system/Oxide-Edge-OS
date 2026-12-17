@@ -431,7 +431,7 @@ version = "1.0.0"
 
     #[test]
     fn rejects_modules_with_unapproved_imports() {
-        let (key, manifest, wasm, signature, _) = signed_package();
+        let (key, manifest, _wasm, signature, _) = signed_package();
         let imported = br#"(module (import "oxide" "log" (func)) (func (export "main")))"#;
         let mut store = PublisherTrustStore::new();
         let fingerprint = store.trust_publisher(key.verifying_key().to_bytes()).unwrap();
@@ -462,7 +462,7 @@ version = "1.0.0"
 
     #[test]
     fn requires_explicit_permission_approval() {
-        let (key, manifest, wasm, signature, _) = signed_package();
+        let (key, _manifest, wasm, _signature, _) = signed_package();
         let mut store = PublisherTrustStore::new();
         let fingerprint = store.trust_publisher(key.verifying_key().to_bytes()).unwrap();
         let manifest = br#"id = "sample"
