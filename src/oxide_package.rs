@@ -17,6 +17,61 @@ const MAX_MANIFEST_BYTES: usize = 64 * 1024;
 const MAX_SIGNATURE_BYTES: usize = 64;
 const MAX_ID_BYTES: usize = 64;
 
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PackagePreview {
+    pub id: String,
+    pub name: String,
+    pub version: String,
+    pub requested_permissions: Vec<String>,
+}
+
+/// Inspect an unpacked package without installing or executing it.
+pub fn preview_package_directory(
+    source: impl AsRef<Path>,
+    runtime: &WasmRuntime,
+) -> Result<PackagePreview, String> {
+    let source = source.as_ref();
+    let source_meta = fs::symlink_metadata(source)
+        .map_err(|e| format!("Cannot inspect package directory: {e}"))?;
+    if !source_meta.file_type().is_dir() {
+        return Err("Package source must be a real directory".into());
+    }
+    validate_package_directory_entries(source)?;
+    let manifest = read_bounded_regular_file(&source.join("manifest.toml"), MAX_MANIFEST_BYTES)?;
+    let wasm = read_bounded_regular_file(&source.join("app.wasm"), 32 * 1024 * 1024)?;
+    let signature = read_bounded_regular_file(&source.join("signature.sig"), MAX_SIGNATURE_BYTES)?;
+    if signature.len() != MAX_SIGNATURE_BYTES {
+        return Err("Package signature must contain exactly 64 bytes".into());
+    }
+    let metadata: Value = toml::from_str(std::str::from_utf8(&manifest)
+        .map_err(|e| format!("Package manifest is not UTF-8: {e}"))?)
+        .map_err(|e| format!("Invalid package manifest: {e}"))?;
+    let id = required_string(&metadata, "id")?;
+    validate_package_id(&id)?;
+    let name = required_string(&metadata, "name")?;
+    let version = required_string(&metadata, "version")?;
+    let requested_permissions = metadata.get("permissions")
+        .and_then(Value::as_array)
+        .map(|items| items.iter().map(|item| item.as_str()
+            .map(str::to_owned)
+            .ok_or_else(|| "Manifest permission entries must be strings".to_string()))
+            .collect::<Result<Vec<_>, _>>())
+        .transpose()?.unwrap_or_default();
+    // Reuse the runtime's strict permission parser.
+    let mut unique = std::collections::BTreeSet::new();
+    for permission in &requested_permissions {
+        if !unique.insert(permission.clone()) {
+            continue;
+        }
+        if !matches!(permission.as_str(), "files_read" | "files_write" | "network" | "clipboard" | "notifications") {
+            return Err(format!("Unknown package permission: {permission}"));
+        }
+    }
+    runtime.validate_bytes(&wasm)?;
+    Ok(PackagePreview { id, name, version, requested_permissions })
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct InstalledPackage {
     pub id: String,
