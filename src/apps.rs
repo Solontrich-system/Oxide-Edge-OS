@@ -113,6 +113,9 @@ impl AppManager {
                 "Android package apps are not part of the Oxide application catalog",
             ));
         }
+        if self.apps.contains_key(&app.id) {
+            return Err(io::Error::new(io::ErrorKind::AlreadyExists, "native app identifier is already registered"));
+        }
         self.apps.insert(app.id.clone(), app);
         Ok(())
     }
