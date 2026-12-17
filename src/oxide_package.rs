@@ -51,7 +51,7 @@ pub fn install_package_directory(
         return Err("Package signature must contain exactly 64 bytes".into());
     }
 
-    let metadata: Value = toml::from_slice(&manifest)
+    let metadata: Value = toml::from_str(std::str::from_utf8(&manifest).map_err(|e| format!("Package manifest is not UTF-8: {e}"))?)
         .map_err(|e| format!("Invalid package manifest: {e}"))?;
     let id = required_string(&metadata, "id")?;
     let name = required_string(&metadata, "name")?;
