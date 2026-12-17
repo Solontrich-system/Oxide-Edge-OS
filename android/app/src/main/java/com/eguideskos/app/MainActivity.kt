@@ -446,7 +446,7 @@ private fun SystemScreen(theme: OxideTheme, engineVersion: String) {
         )
         StatCard(
             theme,
-            "APP STORAGE",
+            "INTERNAL STORAGE USED",
             formatter.formatShortFileSize(context, usedStorage),
             Modifier.weight(1f)
         )
