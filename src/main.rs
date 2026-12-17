@@ -1,4 +1,4 @@
-#[path = "Oxidefs.rs"]
+#[path = "oxidefs.rs"]
 mod oxidefs;
 use eframe::egui;
 use oxidefs::OxideFs;
