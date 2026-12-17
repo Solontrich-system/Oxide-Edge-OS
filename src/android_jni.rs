@@ -219,3 +219,25 @@ pub extern "system" fn Java_com_oxideedgeos_app_RustBridge_nativeMarkNotificatio
 pub extern "system" fn Java_com_oxideedgeos_app_RustBridge_nativeDismissNotification(_env: JNIEnv<'_>, _class: JClass<'_>, id: jlong) -> jboolean {
     notifications().lock().map(|mut center| center.dismiss(id as u64).is_ok()).unwrap_or(false) as jboolean
 }
+
+
+/// Validate a local WASM module without executing untrusted package code.
+#[no_mangle]
+pub extern "system" fn Java_com_oxideedgeos_app_RustBridge_nativeValidateWasm(
+    mut env: JNIEnv<'_>,
+    _class: JClass<'_>,
+    path: JString<'_>,
+) -> jstring {
+    let path = match read_java_string(&mut env, path) {
+        Some(value) => value,
+        None => return result_string(&mut env, "ERROR\\tInvalid WASM path".into()),
+    };
+    let result = std::fs::read(&path)
+        .map_err(|error| format!("Unable to read WASM file: {error}"))
+        .and_then(|bytes| crate::wasm_runtime::WasmRuntime::default().validate_bytes(&bytes));
+    let output = match result {
+        Ok(()) => "OK\\tWASM module validated successfully".to_string(),
+        Err(error) => format!("ERROR\\t{}", wire_field(&error)),
+    };
+    result_string(&mut env, output)
+}
