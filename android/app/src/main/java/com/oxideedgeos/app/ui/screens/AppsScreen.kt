@@ -21,12 +21,7 @@ private data class OxideAppEntry(
 @Composable
 fun AppsScreen(theme: OxideTheme, onOpen: (String) -> Unit) {
     val apps = listOf(
-        OxideAppEntry("Shell", "Native Rust command workspace", "shell", "Shell"),
-        OxideAppEntry("Files", "Browse your Oxide workspace", "files", "Files"),
-        OxideAppEntry("Storage", "Inspect workspace storage", "storage", "Storage"),
-        OxideAppEntry("System", "View engine and device status", "system", "System"),
-        OxideAppEntry("Settings", "Configure your Oxide environment", "settings", "Settings"),
-        OxideAppEntry("Themes", "Customize the Rustio appearance", "themes", "Themes")
+        OxideAppEntry("Shell", "Native Rust command workspace", "shell", "Shell")
     )
 
     PageHeading(theme, "OXIDE EDGE OS / APPLICATIONS", "Oxide applications", "Your system tools and apps live here.")
