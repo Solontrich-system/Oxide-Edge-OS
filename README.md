@@ -22,14 +22,14 @@ Download the `oxide-edge-os-android-arm64-signed` artifact for installation.
 ## Current Android features
 
 - Touch-friendly Home, Files, Apps, Settings, System, and Themes sections.
-- Live system information for RAM, app storage, CPU cores, and uptime.
-- Device model, Android release, SDK, and CPU architecture details.
-- Rust engine status and OxideFS runtime information.
+- Live system telemetry collected by the Rust engine through JNI.
+- RAM usage, app-volume capacity, CPU count, CPU model, kernel, and uptime.
+- Device model, Android release, SDK, ABI, and OxideFS runtime details.
 - Native OxideFS file listing and file creation.
 - Confined virtual paths backed by app-private storage.
 - ARM64 Android APK build pipeline.
 
-The System screen refreshes hardware and storage readings every five seconds.
+The Rust engine reads Linux procfs and filesystem statistics every five seconds.
 Storage figures describe the app-private volume, not all device storage.
 
 ## Project structure
