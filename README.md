@@ -95,3 +95,10 @@ clipboard, and notifications. Every requested permission needs approval.
 No host imports are currently implemented, even after approval.
 WASM start sections are rejected to prevent pre-entry execution.
 Fuel, memory, table, instance, recursion, stack, and module-size limits apply.
+
+
+Publisher trust starts empty. Oxide's official public signing key still needs
+to be supplied and verified by the project owner before official packages
+receive automatic trust. Do not insert a placeholder or generated key.
+The runtime rechecks publisher trust and permission approval on every launch,
+so revoking a key or permission blocks previously verified packages.
