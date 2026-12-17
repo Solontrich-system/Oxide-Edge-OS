@@ -228,10 +228,10 @@ mod tests {
         let apps = root.join("apps");
         fs::create_dir_all(&source).unwrap();
         let manifest = b"id = \"sample-app\"\nname = \"Sample App\"\nversion = \"1.0.0\"\n";
-        let wasm = b"\\0asm\\x01\\0\\0\\0";
+        let wasm = b"\0asm\x01\0\0\0";
         let key = SigningKey::from_bytes(&[19u8; 32]);
         let mut payload = Vec::new();
-        payload.extend_from_slice(b"OXIDE-EDGE-PACKAGE-V1\\0");
+        payload.extend_from_slice(b"OXIDE-EDGE-PACKAGE-V1\0");
         payload.extend_from_slice(&(manifest.len() as u64).to_le_bytes());
         payload.extend_from_slice(manifest);
         payload.extend_from_slice(&(wasm.len() as u64).to_le_bytes());
