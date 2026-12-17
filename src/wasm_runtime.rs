@@ -160,8 +160,7 @@ impl PublisherTrustStore {
             rows.push_str(fingerprint);
             rows.push('\t');
             rows.push_str(&hex_encode(key.as_bytes()));
-            rows.push('
-');
+            rows.push('\n');
         }
         let temp = temporary_path(path);
         let mut file = File::create(&temp).map_err(|e| format!("Cannot write trust store: {e}"))?;
