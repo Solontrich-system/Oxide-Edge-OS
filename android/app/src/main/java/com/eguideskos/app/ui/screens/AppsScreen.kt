@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.*
 import java.io.File
 
 @Composable
-private fun AppsScreen(theme: OxideTheme, onOpen: (String) -> Unit) {
+fun AppsScreen(theme: OxideTheme, onOpen: (String) -> Unit) {
     PageHeading(theme, "OXIDE EDGE OS / APPLICATIONS", "App launcher", "Open a workspace section.")
     listOf(
         Triple("Files", "Browse and create workspace files", "▤"),
