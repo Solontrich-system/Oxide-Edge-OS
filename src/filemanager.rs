@@ -19,8 +19,8 @@ impl FileManager {
     pub fn list_wire(&self, directory: impl AsRef<Path>) -> io::Result<String> {
         Ok(self.list(directory)?.into_iter().map(|entry| {
             let name = entry.path.file_name().unwrap_or_default().to_string_lossy();
-            format!("{}\\t{}\\t{}", if entry.is_dir { "DIR" } else { "FILE" }, name, entry.size)
-        }).collect::<Vec<_>>().join("\\n"))
+            format!("{}\t{}\t{}", if entry.is_dir { "DIR" } else { "FILE" }, name, entry.size)
+        }).collect::<Vec<_>>().join("\n"))
     }
 
     pub fn read_text(&self, path: impl AsRef<Path>) -> io::Result<String> { self.filesystem.read_text(path) }
