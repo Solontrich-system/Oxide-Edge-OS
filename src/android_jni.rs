@@ -109,6 +109,17 @@ pub extern "system" fn Java_com_oxideedgeos_app_RustBridge_nativeSetSetting(
 }
 
 #[no_mangle]
+pub extern "system" fn Java_com_oxideedgeos_app_RustBridge_nativeSetTheme(
+    mut env: JNIEnv<'_>, _class: JClass<'_>, path: JString<'_>, name: JString<'_>,
+) -> jboolean {
+    let path = match read_java_string(&mut env, path) { Some(v) => v, None => return 0 };
+    let name = match read_java_string(&mut env, name) { Some(v) => v, None => return 0 };
+    crate::thememanager::ThemeManager::open(path)
+        .and_then(|mut manager| manager.select(&name))
+        .is_ok() as jboolean
+}
+
+#[no_mangle]
 pub extern "system" fn Java_com_oxideedgeos_app_RustBridge_nativeOpenWindow(
     mut env: JNIEnv<'_>, _class: JClass<'_>, id: JString<'_>, title: JString<'_>,
     x: i32, y: i32, width: i32, height: i32,
