@@ -39,6 +39,14 @@ Storage figures describe the app-private volume, not all device storage.
 - src/oxidefs.rs provides confined virtual filesystem operations.
 - src/theme.rs stores native Rust theme palettes.
 - src/storage.rs reports mounted-volume capacity.
+- src/apps.rs tracks app metadata, lifecycle state, and platform operation requests.
+- src/settings.rs stores typed preferences with atomic file persistence.
+- src/windowmanager.rs manages window geometry, focus, stacking, and state transitions.
+- src/notifications.rs manages notification history, unread counts, and dismissal.
+
+The app manager exposes requests for the Android shell to execute. It does not
+install or launch Android packages by itself. The notification center stores
+in-process notifications. Android notification delivery needs a platform bridge.
 - android/ contains the Kotlin and Jetpack Compose application.
 - Android UI screens live in separate files under app/ui/screens/.
 - Shared UI components and theme definitions have dedicated files.
