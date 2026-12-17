@@ -34,8 +34,11 @@ Storage figures describe the app-private volume, not all device storage.
 
 ## Project structure
 
-- src/ contains the Rust engine and OxideFS implementation.
+- src/systeminfo.rs contains Rust system telemetry.
+- src/oxidefs.rs contains the Rust filesystem service.
 - android/ contains the Kotlin and Jetpack Compose application.
+- Android UI screens live in separate files under app/ui/screens/.
+- Shared UI components and theme definitions have dedicated files.
 - .github/workflows/android.yml builds the Android APK.
 
 ## Platform note
