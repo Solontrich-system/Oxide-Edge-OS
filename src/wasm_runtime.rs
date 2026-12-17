@@ -160,7 +160,8 @@ impl PublisherTrustStore {
             rows.push_str(fingerprint);
             rows.push('\t');
             rows.push_str(&hex_encode(key.as_bytes()));
-            rows.push('\n');
+            rows.push('
+');
         }
         let temp = temporary_path(path);
         let mut file = File::create(&temp).map_err(|e| format!("Cannot write trust store: {e}"))?;
@@ -395,7 +396,12 @@ fn hex_decode(value: &str) -> Result<Vec<u8>, String> {
     Ok(output)
 }
 
-pub fn decode_public_key_hex(value: &str) -> Result<[u8; 32], String> {\n    let bytes = hex_decode(value)?;\n    bytes.try_into().map_err(|_| "Ed25519 public key must contain exactly 32 bytes".into())\n}\n\nfn temporary_path(path: &Path) -> PathBuf {
+pub fn decode_public_key_hex(value: &str) -> Result<[u8; 32], String> {
+    let bytes = hex_decode(value)?;
+    bytes.try_into().map_err(|_| "Ed25519 public key must contain exactly 32 bytes".into())
+}
+
+fn temporary_path(path: &Path) -> PathBuf {
     let mut name = path.as_os_str().to_os_string();
     name.push(".tmp");
     PathBuf::from(name)
