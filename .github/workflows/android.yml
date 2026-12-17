@@ -30,6 +30,8 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android
+      - name: Run Rust unit tests
+        run: cargo test --lib
       - name: Install Android SDK
         uses: android-actions/setup-android@v4
         with:
