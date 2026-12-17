@@ -24,13 +24,13 @@ fun AppsScreen(theme: OxideTheme, onOpen: (String) -> Unit) {
         OxideAppEntry("Shell", "Native Rust command workspace", "shell", "Shell")
     )
 
-    PageHeading(theme, "OXIDE EDGE OS / APPLICATIONS", "Oxide applications", "Your system tools and apps live here.")
+    PageHeading(theme, "OXIDE EDGE OS / APPLICATIONS", "Oxide applications", "Your native Oxide applications live here.")
 
     RustioPanel(theme) {
         Column(Modifier.fillMaxWidth().padding(15.dp)) {
             Text("NATIVE WORKSPACE", color = theme.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
             Spacer(Modifier.height(5.dp))
-            Text("Only Oxide applications appear in this space.", color = theme.muted, fontSize = 12.sp)
+            Text("Only native Oxide applications appear here. Android apps are not listed.", color = theme.muted, fontSize = 12.sp)
         }
     }
     Spacer(Modifier.height(12.dp))
