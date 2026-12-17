@@ -81,10 +81,22 @@ pub struct AppRequest {
     pub operation: AppOperation,
 }
 
-#[derive(Debug, Default, Clone)]
+#[derive(Debug, Clone)]
 pub struct AppManager {
     apps: BTreeMap<String, AppInfo>,
     pending: Vec<AppRequest>,
+}
+
+impl Default for AppManager {
+    fn default() -> Self {
+        let mut apps = BTreeMap::new();
+        let mut shell = AppInfo::new("shell", "Shell");
+        shell.description = "Native Rust command workspace".into();
+        shell.state = AppState::Installed;
+        shell.system_app = true;
+        apps.insert(shell.id.clone(), shell);
+        Self { apps, pending: Vec::new() }
+    }
 }
 
 impl AppManager {
@@ -95,13 +107,22 @@ impl AppManager {
         if app.name.trim().is_empty() {
             return Err(io::Error::new(io::ErrorKind::InvalidInput, "app name cannot be empty"));
         }
+        if app.package_name.is_some() {
+            return Err(io::Error::new(
+                io::ErrorKind::PermissionDenied,
+                "Android package apps are not part of the Oxide application catalog",
+            ));
+        }
         self.apps.insert(app.id.clone(), app);
         Ok(())
     }
 
     pub fn get(&self, id: &str) -> Option<&AppInfo> { self.apps.get(id) }
 
-    pub fn list(&self) -> Vec<&AppInfo> { self.apps.values().collect() }
+    /// Lists native Oxide applications only. Android package apps are excluded.
+    pub fn list(&self) -> Vec<&AppInfo> {
+        self.apps.values().filter(|app| app.package_name.is_none()).collect()
+    }
 
     pub fn remove(&mut self, id: &str) -> io::Result<AppInfo> {
         self.apps.remove(id).ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "app is not registered"))
@@ -165,6 +186,29 @@ mod tests {
         manager.request("notes", AppOperation::Launch).unwrap();
         assert_eq!(manager.get("notes").unwrap().state, AppState::Running);
         assert_eq!(manager.drain_requests().len(), 2);
+    }
+
+    #[test]
+    fn shell_is_the_protected_builtin_application() {
+        let manager = AppManager::new();
+        let shell = manager.get("shell").unwrap();
+        assert_eq!(shell.name, "Shell");
+        assert_eq!(shell.state, AppState::Installed);
+        assert!(shell.system_app);
+        assert!(shell.package_name.is_none());
+        assert_eq!(manager.list().len(), 1);
+    }
+
+    #[test]
+    fn rejects_android_package_apps() {
+        let mut manager = AppManager::new();
+        let mut android_app = AppInfo::new("com.example.notes", "Notes");
+        android_app.package_name = Some("com.example.notes".into());
+        assert_eq!(
+            manager.register(android_app).unwrap_err().kind(),
+            io::ErrorKind::PermissionDenied
+        );
+        assert_eq!(manager.list().len(), 1);
     }
 
     #[test]
