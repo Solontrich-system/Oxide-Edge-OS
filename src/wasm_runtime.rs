@@ -307,6 +307,8 @@ impl WasmRuntime {
     fn engine(&self) -> Engine {
         let mut config = Config::default();
         config.consume_fuel(true);
+        config.set_max_recursion_depth(256);
+        config.set_max_stack_height(1024 * 1024);
         // Reject Wasm start sections. Only the verified app entry point runs.
         config.allow_start_fn(false);
         Engine::new(&config)
