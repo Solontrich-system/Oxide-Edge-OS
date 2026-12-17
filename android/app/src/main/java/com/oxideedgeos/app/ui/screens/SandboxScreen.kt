@@ -225,7 +225,7 @@ fun SandboxScreen(theme: OxideTheme, workspace: File) {
         SecurityLine(theme, "App data", "Separate directory per app")
         SecurityLine(theme, "External access", "No broad storage permission")
         SecurityLine(theme, "WASM engine", "Wasmi validation and execution core added")
-        SecurityLine(theme, "App launch", "Publisher signature checks still required")
+        SecurityLine(theme, "App launch", "Package verification flow still required")
     }
 }
 
