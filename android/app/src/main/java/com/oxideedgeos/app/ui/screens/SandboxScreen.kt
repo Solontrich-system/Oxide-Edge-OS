@@ -82,7 +82,7 @@ fun SandboxScreen(theme: OxideTheme, workspace: File) {
         OutlinedTextField(
             value = publisherKey,
             onValueChange = {
-                publisherKey = it.filter { char -> char.isDigit() || char.lowercaseChar() in 'a'..'f' }
+                publisherKey = it.filter { char -> char in '0'..'9' || char.lowercaseChar() in 'a'..'f' }
                 previewFingerprint = ""
                 publisherMessage = ""
             },
