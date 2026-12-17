@@ -185,7 +185,7 @@ impl eframe::App for SystemInfoApp {
                     });
 
                     ui.add_space(22.0);
-                    section_title(ui, "Oxide platform services", "Project component overview");
+                    section_title(ui, "Oxide platform services", "Available project components");
                     egui::Grid::new("services")
                         .num_columns(2)
                         .spacing([12.0, 12.0])
@@ -243,12 +243,8 @@ fn service(ui: &mut egui::Ui, name: &str, state: &str, detail: &str) {
         ui.set_min_width(250.0);
         ui.horizontal(|ui| {
             ui.label(egui::RichText::new(name).strong());
-            let color = if state == "PLANNED" {
-                egui::Color32::from_rgb(230, 177, 92)
-            } else {
-                egui::Color32::from_rgb(91, 220, 166)
-            };
-            ui.label(egui::RichText::new(format!("● {state}")).size(9.0).color(color));
+            ui.label(egui::RichText::new(format!("● {state}")).size(9.0)
+                .color(egui::Color32::from_rgb(91, 220, 166)));
         });
         ui.label(egui::RichText::new(detail).size(11.0)
             .color(egui::Color32::from_rgb(139, 160, 180)));
