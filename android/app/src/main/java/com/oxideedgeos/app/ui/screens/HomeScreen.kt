@@ -71,14 +71,11 @@ fun HomeScreen(theme: OxideTheme, workspace: File, fileCount: Int, notice: Strin
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("Files", "Apps", "Shell", "Storage", "Settings").forEach { item ->
                     Column(Modifier.weight(1f).clickable { onOpen(item) }, horizontalAlignment = Alignment.CenterHorizontally) {
-                        Box(
-                            Modifier.fillMaxWidth().aspectRatio(1f)
-                                .background(theme.panel, RoundedCornerShape(17.dp))
-                                .border(1.dp, theme.border, RoundedCornerShape(17.dp)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Box(Modifier.size(48.dp).background(theme.selected, RoundedCornerShape(13.dp)), contentAlignment = Alignment.Center) {
-                                OxideIcon(item, theme, size = 27.dp)
+                        RustioPanel(theme, Modifier.fillMaxWidth().aspectRatio(1f)) {
+                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                Box(Modifier.size(48.dp).background(theme.selected, RoundedCornerShape(13.dp)), contentAlignment = Alignment.Center) {
+                                    OxideIcon(item, theme, size = 27.dp)
+                                }
                             }
                         }
                         Spacer(Modifier.height(8.dp))
