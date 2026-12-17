@@ -1,5 +1,8 @@
 //! Single shared Rustio palette for native and Android surfaces.
 
+/// Product slogan shared with the Android interface through JNI.
+pub const APP_SLOGAN: &str = "Beyond Limits. Built in Rust.";
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ThemePalette {
     pub name: &'static str,
@@ -40,5 +43,10 @@ mod tests {
         assert!(by_name("midnight").is_none());
         assert!(by_name("forest").is_none());
         assert!(by_name("violet").is_none());
+    }
+
+    #[test]
+    fn product_slogan_is_available() {
+        assert_eq!(APP_SLOGAN, "Beyond Limits. Built in Rust.");
     }
 }
