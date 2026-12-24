@@ -1,6 +1,7 @@
 //! Rust engine shared by desktop tools and Android.
 #[path = "oxidefs.rs"]
 pub mod oxidefs;
+pub mod oxide_core;
 pub mod systeminfo;
 pub mod theme;
 pub mod thememanager;
