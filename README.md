@@ -3,6 +3,13 @@
 Oxide Edge OS is a touch-first Android desktop environment project.
 It combines a Kotlin and Jetpack Compose shell with a Rust engine.
 
+## Project website
+
+The GitHub Pages workflow assembles the website from the root web files.
+It publishes index.html, app.js, styles.css, and the Oxide logo.
+Changes to those files trigger deployment on the main branch.
+You can also start deployment manually from GitHub Actions.
+
 ## Android app
 
 The Android app is the primary target.
@@ -54,7 +61,17 @@ Storage figures describe the app-private volume, not all device storage.
 
 - src/systeminfo.rs collects CPU, RAM, kernel, uptime, and volume telemetry.
 - src/filemanager.rs provides the feature-level file manager API.
-- src/oxidefs.rs provides confined virtual filesystem operations.
+- src/oxidefs.rs provides confined filesystem operations.
+
+### OxideFS security model
+
+OxideFS anchors operations to an open workspace directory descriptor.
+It opens each parent directory with `O_NOFOLLOW`.
+Absolute paths, traversal components, and symlinks are rejected.
+File creation uses exclusive creation flags.
+Text updates use temporary files and atomic rename.
+Text reads and writes have a 16 MiB size limit.
+OxideFS supports Android ARM64 and Unix desktop targets.
 - src/theme.rs stores native Rust theme palettes.
 - src/storage.rs reports mounted-volume capacity.
 - src/apps.rs tracks app metadata, lifecycle state, and platform operation requests.
@@ -123,3 +140,20 @@ previews the manifest, and asks users to approve each requested permission.
 Installation calls the Rust verifier, which checks publisher trust, signatures,
 permissions, module validity, and safe package identifiers before committing.
 Approved permissions do not expose host APIs yet. WASM imports remain disabled.
+
+
+## Storage durability and transfer recovery
+
+OxideFS syncs file contents before publishing atomic writes. It also syncs
+parent directories after create, remove, and rename operations. Opening the
+FileManager removes abandoned `.oxide-tmp-*` files without following symlinks.
+
+Android imports stage content inside the private workspace. Oxide publishes
+completed imports with an atomic move, so partial imports never appear as final
+files. Android exports use temporary SAF entries and rename completed entries
+into their final names. Startup cleanup removes abandoned import and export
+staging entries. Some Android document providers do not support rename. Oxide
+will stop the export rather than expose an incomplete final file.
+
+These protections reduce crash damage. They do not replace verified backups
+or guarantee durability on every third-party Android storage provider.
